@@ -289,26 +289,44 @@ ALTER TABLE deliveries
 
 CREATE TABLE live_match_stats (
                                   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-
                                   match_id UUID NOT NULL UNIQUE,
                                   innings_id UUID NOT NULL,
-
                                   batting_team_id UUID,
                                   bowling_team_id UUID,
-
                                   striker_id UUID,
                                   non_striker_id UUID,
                                   bowler_id UUID,
-
                                   current_score INTEGER DEFAULT 0,
                                   wickets INTEGER DEFAULT 0,
                                   legal_balls INTEGER DEFAULT 0,
-
                                   current_over INTEGER DEFAULT 0,
-
                                   required_runs INTEGER DEFAULT 0,
-
                                   last_updated TIMESTAMP DEFAULT NOW()
 );
 
-select * from matches
+select * from matches;
+
+CREATE TABLE player_match_stats (
+                                    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                                    player_id UUID NOT NULL,
+                                    match_id UUID NOT NULL,
+                                    runs INTEGER DEFAULT 0,
+                                    balls_faced INTEGER DEFAULT 0,
+                                    fours INTEGER DEFAULT 0,
+                                    sixes INTEGER DEFAULT 0,
+                                    wickets INTEGER DEFAULT 0,
+                                    overs_bowled NUMERIC(4,1) DEFAULT 0,
+                                    runs_conceded INTEGER DEFAULT 0,
+                                    catches INTEGER DEFAULT 0,
+                                    run_outs INTEGER DEFAULT 0,
+                                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                    CONSTRAINT fk_player
+                                        FOREIGN KEY (player_id)
+                                            REFERENCES users(id),
+                                    CONSTRAINT fk_match
+                                        FOREIGN KEY (match_id)
+                                            REFERENCES matches(id),
+                                    CONSTRAINT unique_player_match
+                                        UNIQUE(player_id, match_id)
+);
