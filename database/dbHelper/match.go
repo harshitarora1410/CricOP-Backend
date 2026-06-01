@@ -325,3 +325,56 @@ func GetMatches() ([]models.MatchListResponse, error) {
 	}
 	return matches, nil
 }
+
+func GetMatchByID(
+	matchID uuid.UUID,
+) (models.MatchDetailsResponse, error) {
+
+	query := `
+	SELECT
+		m.id,
+		m.status,
+		COALESCE(m.venue, ''),
+		COALESCE(m.overs, 0),
+		t1.team_id,
+		t1.name,
+		t2.team_id,
+		t2.name,
+
+		COALESCE(m.toss_winner_id::text, ''),
+		COALESCE(m.toss_decision::text, '')
+
+	FROM matches m
+
+	JOIN teams t1
+		ON t1.team_id = m.team1_id
+
+	JOIN teams t2
+		ON t2.team_id = m.team2_id
+
+	WHERE m.id = $1
+	`
+
+	var match models.MatchDetailsResponse
+	err := database.DB.QueryRow(
+		context.Background(),
+		query,
+		matchID,
+	).Scan(
+		&match.ID,
+		&match.Status,
+		&match.Venue,
+		&match.Overs,
+		&match.Team1ID,
+		&match.Team1Name,
+		&match.Team2ID,
+		&match.Team2Name,
+		&match.TossWinnerID,
+		&match.TossDecision,
+	)
+
+	if err != nil {
+		return models.MatchDetailsResponse{}, err
+	}
+	return match, nil
+}

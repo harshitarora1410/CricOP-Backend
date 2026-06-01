@@ -68,3 +68,10 @@ func GetMatches() ([]models.MatchListResponse, error) {
 
 	return matches, nil
 }
+
+func GetMatchByID(
+	matchID uuid.UUID,
+) (models.MatchDetailsResponse, error) {
+
+	return dbHelper.GetMatchByID(matchID)
+}

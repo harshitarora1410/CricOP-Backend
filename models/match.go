@@ -78,3 +78,16 @@ type LiveMatchStateResponse struct {
 	BallsInCurrentOver int     `json:"balls_in_current_over"`
 	DisplayOvers       float64 `json:"display_overs"`
 }
+
+type MatchDetailsResponse struct {
+	ID           string `json:"match_id"`
+	Status       string `json:"status"`
+	Venue        string `json:"venue"`
+	Overs        int    `json:"overs"`
+	Team1ID      string `json:"team1_id"`
+	Team1Name    string `json:"team1_name"`
+	Team2ID      string `json:"team2_id"`
+	Team2Name    string `json:"team2_name"`
+	TossWinnerID string `json:"toss_winner_id"`
+	TossDecision string `json:"toss_decision"`
+}

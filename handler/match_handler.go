@@ -194,3 +194,26 @@ func GetMatches(c *gin.Context) {
 		matches,
 	)
 }
+
+func GetMatchByID(c *gin.Context) {
+
+	matchIDString := c.Param("matchId")
+
+	matchID, err := uuid.Parse(matchIDString)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid match id",
+		})
+		return
+	}
+
+	match, err := services.GetMatchByID(matchID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, match)
+}

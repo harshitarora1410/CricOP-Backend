@@ -63,6 +63,8 @@ func SetupRoutes(r *gin.Engine) {
 		// public.GET("/matches/:id", handler.GetMatch)
 		public.GET("/matches/:id/live", handler.GetLiveMatchState)
 		public.GET("/matches", handler.GetMatches)
+		public.GET("/:matchId", handler.GetMatchByID)
+		//public.GET("/matches/:id", handler.GetMatchByID)
 
 	}
 
