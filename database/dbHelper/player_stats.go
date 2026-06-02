@@ -66,6 +66,58 @@ func GetPlayerMatchStats(
 	if err != nil {
 		return models.PlayerMatchStatsResponse{}, err
 	}
+	return stats, nil
+}
 
+func GetPlayerCareerStats(
+	playerID uuid.UUID,
+) (models.PlayerCareerStatsResponse, error) {
+
+	query := `
+	SELECT
+		COUNT(match_id),
+		COALESCE(SUM(runs), 0),
+		COALESCE(SUM(balls_faced), 0),
+		COALESCE(SUM(fours), 0),
+		COALESCE(SUM(sixes), 0),
+		COALESCE(SUM(wickets), 0),
+		COALESCE(SUM(overs_bowled), 0),
+		COALESCE(SUM(catches), 0)
+
+	FROM player_match_stats
+	WHERE player_id = $1
+	`
+
+	var stats models.PlayerCareerStatsResponse
+
+	stats.PlayerID = playerID.String()
+
+	err := database.DB.QueryRow(
+		context.Background(),
+		query,
+		playerID,
+	).Scan(
+		&stats.Matches,
+		&stats.Runs,
+		&stats.BallsFaced,
+		&stats.Fours,
+		&stats.Sixes,
+		&stats.Wickets,
+		&stats.OversBowled,
+		&stats.Catches,
+	)
+
+	if err != nil {
+		return models.PlayerCareerStatsResponse{}, err
+	}
+	if stats.Matches > 0 {
+		stats.BattingAvg =
+			float64(stats.Runs) / float64(stats.Matches)
+	}
+	if stats.BallsFaced > 0 {
+		stats.StrikeRate =
+			(float64(stats.Runs) * 100) /
+				float64(stats.BallsFaced)
+	}
 	return stats, nil
 }

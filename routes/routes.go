@@ -61,10 +61,12 @@ func SetupRoutes(r *gin.Engine) {
 		// GetMatches / Live Scores endpoints
 		// public.GET("/matches", handler.GetLiveMatches)
 		// public.GET("/matches/:id", handler.GetMatch)
-		public.GET("/matches/:id/live", handler.GetLiveMatchState)
 		public.GET("/matches", handler.GetMatches)
-		public.GET("/:matchId", handler.GetMatchByID)
+		public.GET("/matches/:matchId", handler.GetMatchByID)
+		public.GET("/matches/:matchId/live", handler.GetLiveMatchState)
+		public.GET("/matches/:matchId/scorecard", handler.GetMatchScorecard)
 		//public.GET("/matches/:id", handler.GetMatchByID)
+		public.GET("/players/:playerId/stats", handler.GetPlayerCareerStats)
 		public.GET("/players/:playerId/matches/:matchId/stats", handler.GetPlayerMatchStats)
 	}
 
@@ -75,12 +77,12 @@ func SetupRoutes(r *gin.Engine) {
 
 		// matches routes
 		protected.POST("/matches", handler.CreateMatch)
-		protected.POST("/matches/:id/toss", handler.StartMatchToss)
+		protected.POST("/matches/:matchid/toss", handler.StartMatchToss)
 		protected.POST("/matches/start", handler.StartMatch)
 		protected.POST("/matches/setup", handler.SuperSetupMatchHandler)
 
 		// innings routes
-		protected.POST("/matches/:id/innings", handler.StartInning)
+		protected.POST("/matches/:matchid/innings", handler.StartInning)
 
 		// teams routes
 		protected.POST("/teams", handler.CreateTeams)

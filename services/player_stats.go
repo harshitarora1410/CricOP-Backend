@@ -17,3 +17,11 @@ func GetPlayerMatchStats(
 		matchID,
 	)
 }
+func GetPlayerCareerStats(
+	playerID uuid.UUID,
+) (models.PlayerCareerStatsResponse, error) {
+
+	return dbHelper.GetPlayerCareerStats(
+		playerID,
+	)
+}

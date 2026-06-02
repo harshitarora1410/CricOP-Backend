@@ -9,7 +9,7 @@ import (
 
 func GetLiveMatchState(c *gin.Context) {
 
-	matchID := c.Param("id")
+	matchID := c.Param("matchId")
 
 	data, err := services.GetLiveMatch(matchID)
 	if err != nil {

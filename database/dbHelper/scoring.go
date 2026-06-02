@@ -4,6 +4,8 @@ import (
 	"backend/database"
 	"backend/models"
 	"context"
+
+	"github.com/google/uuid"
 )
 
 func GetInningsState(
@@ -75,4 +77,109 @@ AND is_retired = FALSE
 	}
 
 	return count, nil
+}
+func GetBattingScorecard(
+	matchID uuid.UUID,
+) ([]models.BattingScorecard, error) {
+
+	query := `
+	SELECT
+		u.id,
+		u.name,
+		b.runs,
+		b.balls_faced,
+		b.fours,
+		b.sixes
+	FROM batting_scorecards b
+	JOIN users u
+		ON u.id = b.player_id
+	JOIN innings i
+		ON i.id = b.inning_id
+	WHERE i.match_id = $1
+	ORDER BY b.runs DESC
+	`
+
+	rows, err := database.DB.Query(
+		context.Background(),
+		query,
+		matchID,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+	var batting []models.BattingScorecard
+	for rows.Next() {
+		var player models.BattingScorecard
+		err := rows.Scan(
+			&player.PlayerID,
+			&player.PlayerName,
+			&player.Runs,
+			&player.BallsFaced,
+			&player.Fours,
+			&player.Sixes,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		batting = append(
+			batting,
+			player,
+		)
+	}
+	return batting, nil
+}
+
+func GetBowlingScorecard(
+	matchID uuid.UUID,
+) ([]models.BowlingScorecard, error) {
+
+	query := `
+	SELECT
+		u.id,
+		u.name,
+		bs.overs,
+		bs.runs_conceded,
+		bs.wickets
+	FROM bowling_scorecards bs
+	JOIN users u
+		ON u.id = bs.player_id
+	JOIN innings i
+		ON i.id = bs.inning_id
+	WHERE i.match_id = $1
+	ORDER BY bs.wickets DESC
+	`
+
+	rows, err := database.DB.Query(
+		context.Background(),
+		query,
+		matchID,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+	var bowling []models.BowlingScorecard
+	for rows.Next() {
+		var player models.BowlingScorecard
+		err := rows.Scan(
+			&player.PlayerID,
+			&player.PlayerName,
+			&player.OversBowled,
+			&player.RunsConceded,
+			&player.Wickets,
+		)
+		if err != nil {
+			return nil, err
+		}
+		bowling = append(
+			bowling,
+			player,
+		)
+	}
+	return bowling, nil
 }

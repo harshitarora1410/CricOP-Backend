@@ -33,10 +33,10 @@ type Match struct {
 }
 
 type StartMatchRequest struct {
-	Team1ID         string `json:"team1_id"`
-	Team2ID         string `json:"team2_id"`
+	Team1ID         string `json:"team1_id" binding:"required"`
+	Team2ID         string `json:"team2_id" binding:"required"`
 	Venue           string `json:"venue"`
-	Overs           int    `json:"overs"`
+	Overs           int    `json:"overs" binding:"required"`
 	TossWinnerID    string `json:"toss_winner_id"`
 	TossDecision    string `json:"toss_decision"`
 	BattingTeamID   string `json:"batting_team_id"`
