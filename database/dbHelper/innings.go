@@ -30,12 +30,58 @@ func CreateInning(ctx context.Context, tx pgx.Tx, inningID string, matchID strin
 	return err
 }
 
+func ResetLiveMatchStats(
+	ctx context.Context,
+	tx pgx.Tx,
+	matchID string,
+	inningID string,
+	battingTeamID string,
+	bowlingTeamID string,
+) error {
+	query := `
+	UPDATE live_match_stats
+	SET innings_id = $1,
+	    batting_team_id = $2,
+	    bowling_team_id = $3,
+	    striker_id = NULL,
+	    non_striker_id = NULL,
+	    bowler_id = NULL,
+	    current_score = 0,
+	    wickets = 0,
+	    legal_balls = 0,
+	    current_over = 0,
+	    last_updated = NOW()
+	WHERE match_id = $4
+	`
+	_, err := tx.Exec(ctx, query, inningID, battingTeamID, bowlingTeamID, matchID)
+	return err
+}
+
+func UpdateMatchNewInning(
+	ctx context.Context,
+	tx pgx.Tx,
+	matchID string,
+	battingTeamID string,
+	bowlingTeamID string,
+) error {
+	query := `
+	UPDATE matches
+	SET batting_team_id = $1,
+	    bowling_team_id = $2,
+	    striker_id = NULL,
+	    non_striker_id = NULL,
+	    current_bowler_id = NULL
+	WHERE id = $3
+	`
+	_, err := tx.Exec(ctx, query, battingTeamID, bowlingTeamID, matchID)
+	return err
+}
 func GetLegalBalls(ctx context.Context, tx pgx.Tx, inningID string) (int, error) {
 	var legalBalls int
 	query := `
 	SELECT legal_balls
-	FROM innings
-	WHERE id = $1
+	FROM live_match_stats
+	WHERE innings_id = $1
 	FOR UPDATE
 	`
 

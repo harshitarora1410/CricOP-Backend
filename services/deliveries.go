@@ -75,6 +75,19 @@ func RecordDelivery(
 		req.Extras,
 		isLegalDelivery,
 		req.Wicket,
+		legalBalls,
+	)
+	if err != nil {
+		return err
+	}
+
+	err = dbHelper.UpdateLiveMatchStats(
+		ctx,
+		tx,
+		inningID,
+		totalRuns,
+		req.Wicket,
+		isLegalDelivery,
 	)
 	if err != nil {
 		return err
@@ -86,10 +99,12 @@ func RecordDelivery(
 		isLegalForBatter = true
 	}
 
+	isStrikerOut := false
 	var dismissal *string
 	if req.Wicket &&
 		req.PlayerOutID != nil &&
 		*req.PlayerOutID == req.StrikerID {
+		isStrikerOut = true
 		dismissal = req.WicketType
 	}
 
@@ -100,11 +115,32 @@ func RecordDelivery(
 		req.StrikerID,
 		req.RunsBat,
 		isLegalForBatter,
-		req.Wicket,
+		isStrikerOut,
 		dismissal,
 	)
 	if err != nil {
 		return err
+	}
+
+	// Handle non-striker out (e.g., run out)
+	if req.Wicket &&
+		req.PlayerOutID != nil &&
+		req.NonStrikerID != nil &&
+		*req.PlayerOutID == *req.NonStrikerID {
+
+		err = dbHelper.UpdateBattingScorecard(
+			ctx,
+			tx,
+			inningID,
+			*req.NonStrikerID,
+			0,     // No runs added for the ball they didn't face
+			false, // Not a legal delivery faced by them
+			true,  // They are out
+			req.WicketType,
+		)
+		if err != nil {
+			return err
+		}
 	}
 
 	err = dbHelper.UpdateBowlingScorecard(
@@ -137,6 +173,27 @@ func RecordDelivery(
 	if err != nil {
 		return err
 	}
+
+	// Update non-striker match stats if they are out
+	if req.Wicket && req.PlayerOutID != nil && req.NonStrikerID != nil && *req.PlayerOutID == *req.NonStrikerID {
+		err = dbHelper.UpdateBatterMatchStats(
+			ctx,
+			tx,
+			matchID,
+			*req.NonStrikerID,
+			0,
+			false,
+		)
+		if err != nil {
+			return err
+		}
+	}
+
+	isBowlerWicket := req.Wicket &&
+		req.WicketType != nil &&
+		*req.WicketType != "run_out" &&
+		*req.WicketType != "retired_hurt"
+
 	err = dbHelper.UpdateBowlerMatchStats(
 		ctx,
 		tx,
@@ -144,18 +201,27 @@ func RecordDelivery(
 		req.BowlerID,
 		totalRuns,
 		isLegalDelivery,
-		req.Wicket,
+		isBowlerWicket,
 	)
 	if err != nil {
 		return err
 	}
-	if err != nil {
-		return err
+
+	// Update fielder stats
+	if req.Wicket && req.FielderID != nil && req.WicketType != nil {
+		err = dbHelper.UpdateFielderMatchStats(
+			ctx,
+			tx,
+			matchID,
+			*req.FielderID,
+			*req.WicketType,
+		)
+		if err != nil {
+			return err
+		}
 	}
 
-	rotateDueToRuns :=
-		req.RunsBat == 1 ||
-			req.RunsBat == 3
+	rotateDueToRuns := req.RunsBat%2 != 0
 
 	nextLegalBalls := legalBalls
 

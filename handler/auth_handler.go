@@ -48,7 +48,7 @@ func Signup(c *gin.Context) {
 		Password: hashedPassword,
 	}
 
-	err = dbHelper.CreateUser(user)
+	err = dbHelper.CreateUser(&user)
 
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
@@ -68,6 +68,7 @@ func Signup(c *gin.Context) {
 
 	c.JSON(http.StatusCreated, gin.H{
 		"user": gin.H{
+			"id":       user.ID,
 			"name":     user.Name,
 			"phone_no": user.PhoneNo,
 		},

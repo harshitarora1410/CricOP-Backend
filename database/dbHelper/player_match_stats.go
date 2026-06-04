@@ -106,6 +106,50 @@ func UpdateBowlerMatchStats(
 	return err
 }
 
+func UpdateFielderMatchStats(
+	ctx context.Context,
+	tx pgx.Tx,
+	matchID uuid.UUID,
+	playerID uuid.UUID,
+	wicketType string,
+) error {
+	catches := 0
+	runOuts := 0
+
+	if wicketType == "caught" || wicketType == "stumped" {
+		catches = 1
+	}
+
+	if wicketType == "run_out" {
+		runOuts = 1
+	}
+
+	if catches == 0 && runOuts == 0 {
+		return nil
+	}
+
+	query := `
+	UPDATE player_match_stats
+	SET
+		catches = catches + $1,
+		run_outs = run_outs + $2,
+		updated_at = NOW()
+	WHERE match_id = $3
+	AND player_id = $4
+	`
+
+	_, err := tx.Exec(
+		ctx,
+		query,
+		catches,
+		runOuts,
+		matchID,
+		playerID,
+	)
+
+	return err
+}
+
 func GetMatchIDFromInning(
 	ctx context.Context,
 	tx pgx.Tx,

@@ -103,7 +103,13 @@ func StartMatch(
 	)
 	`
 
-	_, err := database.DB.Exec(
+	tx, err := database.DB.Begin(context.Background())
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback(context.Background())
+
+	_, err = tx.Exec(
 		context.Background(),
 		query,
 		matchID,
@@ -121,6 +127,48 @@ func StartMatch(
 		req.CurrentBowlerID,
 	)
 
+	if err != nil {
+		return "", err
+	}
+
+	inningID := uuid.New().String()
+	inningQuery := `
+		INSERT INTO innings (id, match_id, inning_number, batting_team_id, bowling_team_id)
+		VALUES ($1, $2, 1, $3, $4)
+	`
+	_, err = tx.Exec(context.Background(), inningQuery, inningID, matchID, req.BattingTeamID, req.BowlingTeamID)
+	if err != nil {
+		return "", err
+	}
+
+	liveStatsQuery := `
+		INSERT INTO live_match_stats (
+			match_id, innings_id, batting_team_id, bowling_team_id, 
+			striker_id, non_striker_id, bowler_id
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+	`
+	_, err = tx.Exec(context.Background(), liveStatsQuery,
+		matchID, inningID, req.BattingTeamID, req.BowlingTeamID,
+		req.StrikerID, req.NonStrikerID, req.CurrentBowlerID,
+	)
+	if err != nil {
+		return "", err
+	}
+
+	// Initialize player_match_stats for at least the active players
+	activePlayers := []string{req.StrikerID, req.NonStrikerID, req.CurrentBowlerID}
+	for _, pID := range activePlayers {
+		_, err = tx.Exec(context.Background(),
+			`INSERT INTO player_match_stats (match_id, player_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+			matchID, pID,
+		)
+		if err != nil {
+			return "", err
+		}
+	}
+
+	err = tx.Commit(context.Background())
 	if err != nil {
 		return "", err
 	}
@@ -209,6 +257,22 @@ func SuperSetupMatch(
 		return "", err
 	}
 
+	// Initialize live_match_stats
+	liveStatsQuery := `
+		INSERT INTO live_match_stats (
+			match_id, innings_id, batting_team_id, bowling_team_id, 
+			striker_id, non_striker_id, bowler_id
+		)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+	`
+	_, err = tx.Exec(context.Background(), liveStatsQuery,
+		matchID, inningID, req.BattingTeamID, req.BowlingTeamID,
+		req.StrikerID, req.NonStrikerID, req.CurrentBowlerID,
+	)
+	if err != nil {
+		return "", err
+	}
+
 	err = tx.Commit(context.Background())
 	if err != nil {
 		return "", err
@@ -220,6 +284,7 @@ func GetLiveMatchState(ctx context.Context, matchID string) (*models.LiveMatchSt
 	query := `
 		SELECT 
 			m.id::text AS match_id,
+			COALESCE(i.id::text, '') AS inning_id,
 			COALESCE(m.venue, '') AS venue,
 			m.overs,
 			m.status::text,
@@ -233,7 +298,8 @@ func GetLiveMatchState(ctx context.Context, matchID string) (*models.LiveMatchSt
 			COALESCE(i.wickets, 0) AS wickets,
 			COALESCE(i.completed_overs, 0) AS completed_overs,
 			COALESCE(i.balls_in_current_over, 0) AS balls_in_current_over,
-			COALESCE(i.overs, 0.0) AS display_overs
+			COALESCE(i.overs, 0.0) AS display_overs,
+			COALESCE(m.host_user_id::text, '') AS host_user_id
 		FROM matches m
 		LEFT JOIN teams t1 ON m.batting_team_id = t1.team_id
 		LEFT JOIN teams t2 ON m.bowling_team_id = t2.team_id
@@ -249,6 +315,7 @@ func GetLiveMatchState(ctx context.Context, matchID string) (*models.LiveMatchSt
 	var resp models.LiveMatchStateResponse
 	err := database.DB.QueryRow(ctx, query, matchID).Scan( // fix heading
 		&resp.MatchID,
+		&resp.InningID,
 		&resp.Venue,
 		&resp.Overs,
 		&resp.Status,
@@ -263,6 +330,7 @@ func GetLiveMatchState(ctx context.Context, matchID string) (*models.LiveMatchSt
 		&resp.CompletedOvers,
 		&resp.BallsInCurrentOver,
 		&resp.DisplayOvers,
+		&resp.HostUserID,
 	)
 	if err != nil {
 		return nil, err
@@ -295,7 +363,9 @@ func GetMatches() ([]models.MatchListResponse, error) {
 	JOIN teams t2
 		ON m.team2_id = t2.team_id
 	LEFT JOIN innings i
-		ON i.match_id = m.id
+		ON i.match_id = m.id AND i.inning_number = (
+			SELECT MAX(inning_number) FROM innings WHERE match_id = m.id
+		)
 	LEFT JOIN teams bt
 		ON bt.team_id = i.batting_team_id
 	ORDER BY m.created_at DESC
@@ -357,7 +427,8 @@ func GetMatchByID(
 		t2.name,
 
 		COALESCE(m.toss_winner_id::text, ''),
-		COALESCE(m.toss_decision::text, '')
+		COALESCE(m.toss_decision::text, ''),
+		COALESCE(m.host_user_id::text, '')
 
 	FROM matches m
 
@@ -386,6 +457,7 @@ func GetMatchByID(
 		&match.Team2Name,
 		&match.TossWinnerID,
 		&match.TossDecision,
+		&match.HostUserID,
 	)
 
 	if err != nil {

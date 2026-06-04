@@ -68,6 +68,9 @@ func SetupRoutes(r *gin.Engine) {
 		//public.GET("/matches/:id", handler.GetMatchByID)
 		public.GET("/players/:playerId/stats", handler.GetPlayerCareerStats)
 		public.GET("/players/:playerId/matches/:matchId/stats", handler.GetPlayerMatchStats)
+
+		// Dashboard Statistics
+		public.GET("/statistics/dashboard", handler.GetDashboardStats)
 	}
 
 	protected := r.Group("/users")

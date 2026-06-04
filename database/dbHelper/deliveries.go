@@ -73,25 +73,31 @@ func UpdateInningStats(
 	extras int,
 	isLegalDelivery bool,
 	isWicket bool,
+	legalBallsBefore int,
 ) error {
+	nextTotalBalls := legalBallsBefore
+	if isLegalDelivery {
+		nextTotalBalls++
+	}
+
+	completedOvers := nextTotalBalls / 6
+	ballsInOver := nextTotalBalls % 6
+	oversFloat := float64(completedOvers) + float64(ballsInOver)*0.1
 
 	query := `
 	UPDATE innings
 	SET total_runs = total_runs + $1,
 	    extras = extras + $2,
 	    wickets = wickets + $3,
-	    legal_balls = legal_balls + $4
-	WHERE id = $5
+	    completed_overs = $4,
+	    balls_in_current_over = $5,
+	    overs = $6
+	WHERE id = $7
 	`
 
 	wicketCount := 0
 	if isWicket {
 		wicketCount = 1
-	}
-
-	legalBallIncrement := 0
-	if isLegalDelivery {
-		legalBallIncrement = 1
 	}
 
 	_, err := tx.Exec(
@@ -100,7 +106,9 @@ func UpdateInningStats(
 		totalRuns,
 		extras,
 		wicketCount,
-		legalBallIncrement,
+		completedOvers,
+		ballsInOver,
+		oversFloat,
 		inningID,
 	)
 
@@ -205,16 +213,30 @@ func RotateStrike(
 	inningID string,
 ) error {
 
-	query := `
+	// Update live_match_stats
+	_, err := tx.Exec(
+		ctx,
+		`
 UPDATE live_match_stats
 SET striker_id = non_striker_id,
 non_striker_id = striker_id
 WHERE innings_id = $1
-`
+`,
+		inningID,
+	)
+	if err != nil {
+		return err
+	}
 
-	_, err := tx.Exec(
+	// Update matches table to keep it in sync
+	_, err = tx.Exec(
 		ctx,
-		query,
+		`
+UPDATE matches
+SET striker_id = non_striker_id,
+    non_striker_id = striker_id
+WHERE id = (SELECT match_id FROM innings WHERE id = $1)
+`,
 		inningID,
 	)
 
@@ -283,7 +305,34 @@ func CheckAndConcludeMatch(ctx context.Context, tx pgx.Tx, inningID string) (boo
 	return false, nil
 }
 
-//
-//func UpdateLiveMatchStats(ctx context.Context, tx pgx.Tx, inningID string) error {
-//
-//}
+func UpdateLiveMatchStats(
+	ctx context.Context,
+	tx pgx.Tx,
+	inningID string,
+	runs int,
+	isWicket bool,
+	isLegalDelivery bool,
+) error {
+	wicketCount := 0
+	if isWicket {
+		wicketCount = 1
+	}
+
+	legalBallCount := 0
+	if isLegalDelivery {
+		legalBallCount = 1
+	}
+
+	query := `
+	UPDATE live_match_stats
+	SET current_score = current_score + $1,
+	    wickets = wickets + $2,
+	    legal_balls = legal_balls + $3,
+	    current_over = (legal_balls + $3) / 6,
+	    last_updated = NOW()
+	WHERE innings_id = $4
+	`
+
+	_, err := tx.Exec(ctx, query, runs, wicketCount, legalBallCount, inningID)
+	return err
+}

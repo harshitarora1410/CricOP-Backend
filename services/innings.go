@@ -51,6 +51,12 @@ func StartInning(matchID string, req models.StartInningRequest) (string, error) 
 	if err := dbHelper.CreateInning(ctx, tx, inningID, matchID, req); err != nil {
 		return "", err
 	}
+	if err := dbHelper.ResetLiveMatchStats(ctx, tx, matchID, inningID, req.BattingTeamID, req.BowlingTeamID); err != nil {
+		return "", err
+	}
+	if err := dbHelper.UpdateMatchNewInning(ctx, tx, matchID, req.BattingTeamID, req.BowlingTeamID); err != nil {
+		return "", err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return "", err
 	}

@@ -7,20 +7,21 @@ import (
 	"backend/models"
 )
 
-func CreateUser(user models.Users) error {
+func CreateUser(user *models.Users) error {
 
 	query := `
 	INSERT INTO users(name, phone_no, password)
 	VALUES($1, $2, $3)
+	RETURNING id
 	`
 
-	_, err := database.DB.Exec(
+	err := database.DB.QueryRow(
 		context.Background(),
 		query,
 		user.Name,
 		user.PhoneNo,
 		user.Password,
-	)
+	).Scan(&user.ID)
 
 	return err
 }

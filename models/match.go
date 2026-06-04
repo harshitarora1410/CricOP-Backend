@@ -65,6 +65,7 @@ type SuperStartMatchRequest struct {
 
 type LiveMatchStateResponse struct {
 	MatchID            string  `json:"match_id"`
+	InningID           string  `json:"inning_id"`
 	Venue              string  `json:"venue"`
 	Overs              int     `json:"overs"`
 	Status             string  `json:"status"`
@@ -79,6 +80,7 @@ type LiveMatchStateResponse struct {
 	CompletedOvers     int     `json:"completed_overs"`
 	BallsInCurrentOver int     `json:"balls_in_current_over"`
 	DisplayOvers       float64 `json:"display_overs"`
+	HostUserID         string  `json:"host_user_id"`
 }
 
 type MatchDetailsResponse struct {
@@ -92,4 +94,5 @@ type MatchDetailsResponse struct {
 	Team2Name    string `json:"team2_name"`
 	TossWinnerID string `json:"toss_winner_id"`
 	TossDecision string `json:"toss_decision"`
+	HostUserID   string `json:"host_user_id"`
 }
