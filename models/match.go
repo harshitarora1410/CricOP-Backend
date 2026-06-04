@@ -1,6 +1,8 @@
 package models
 
-import "time"
+import (
+	"time"
+)
 
 type CreateMatchRequest struct {
 	Team1ID          string `json:"team1_id" binding:"required"`
@@ -11,7 +13,7 @@ type CreateMatchRequest struct {
 }
 
 type Match struct {
-	ID             string     `json:"id" db:"id"`
+	ID             string     `json:"id" db:"id" binding:"required"`
 	HostUserID     *string    `json:"host_user_id" db:"host_user_id"`
 	Team1ID        string     `json:"team1_id" db:"team1_id"`
 	Team1Name      string     `db:"team_1_name" json:"team_1_name"`
@@ -37,28 +39,28 @@ type StartMatchRequest struct {
 	Team2ID         string `json:"team2_id" binding:"required"`
 	Venue           string `json:"venue"`
 	Overs           int    `json:"overs" binding:"required"`
-	TossWinnerID    string `json:"toss_winner_id"`
-	TossDecision    string `json:"toss_decision"`
-	BattingTeamID   string `json:"batting_team_id"`
-	BowlingTeamID   string `json:"bowling_team_id"`
-	StrikerID       string `json:"striker_id"`
-	NonStrikerID    string `json:"non_striker_id"`
-	CurrentBowlerID string `json:"current_bowler_id"`
+	TossWinnerID    string `json:"toss_winner_id" binding:"required"`
+	TossDecision    string `json:"toss_decision" binding:"required"`
+	BattingTeamID   string `json:"batting_team_id" binding:"required"`
+	BowlingTeamID   string `json:"bowling_team_id" binding:"required"`
+	StrikerID       string `json:"striker_id" binding:"required"`
+	NonStrikerID    string `json:"non_striker_id" binding:"required"`
+	CurrentBowlerID string `json:"current_bowler_id" binding:"required"`
 }
 type SuperStartMatchRequest struct {
-	Team1ID         string   `json:"team1_id"`
-	Team2ID         string   `json:"team2_id"`
+	Team1ID         string   `json:"team1_id" binding:"required"`
+	Team2ID         string   `json:"team2_id" binding:"required"`
 	Venue           string   `json:"venue"`
-	Overs           int      `json:"overs"`
-	Team1Players    []string `json:"team1_players"`
-	Team2Players    []string `json:"team2_players"`
-	TossWinnerID    string   `json:"toss_winner_id"`
-	TossDecision    string   `json:"toss_decision"`
-	BattingTeamID   string   `json:"batting_team_id"`
-	BowlingTeamID   string   `json:"bowling_team_id"`
-	StrikerID       string   `json:"striker_id"`
-	NonStrikerID    string   `json:"non_striker_id"`
-	CurrentBowlerID string   `json:"current_bowler_id"`
+	Overs           int      `json:"overs" binding:"required"`
+	Team1Players    []string `json:"team1_players" binding:"required"`
+	Team2Players    []string `json:"team2_players" binding:"required"`
+	TossWinnerID    string   `json:"toss_winner_id" binding:"required"`
+	TossDecision    string   `json:"toss_decision" binding:"required"`
+	BattingTeamID   string   `json:"batting_team_id" binding:"required"`
+	BowlingTeamID   string   `json:"bowling_team_id" binding:"required"`
+	StrikerID       string   `json:"striker_id" binding:"required"`
+	NonStrikerID    string   `json:"non_striker_id" binding:"required"`
+	CurrentBowlerID string   `json:"current_bowler_id" binding:"required"`
 }
 
 type LiveMatchStateResponse struct {

@@ -13,9 +13,9 @@ func GetLiveMatch(
 
 	query := `
 SELECT
-m.id,
-m.team1_id,
-m.team2_id,
+m.id::text,
+m.team1_id::text,
+m.team2_id::text,
 t1.name,
 t2.name,
 i.inning_number,
@@ -23,9 +23,9 @@ i.total_runs,
 i.wickets,
 i.completed_overs,
 i.balls_in_current_over,
-lms.striker_id,
-lms.non_striker_id,
-lms.bowler_id
+COALESCE(lms.striker_id::text, ''),
+COALESCE(lms.non_striker_id::text, ''),
+COALESCE(lms.bowler_id::text, '')
 FROM matches m
 
 JOIN innings i

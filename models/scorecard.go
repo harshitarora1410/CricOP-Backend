@@ -21,6 +21,13 @@ type BowlingScorecard struct {
 	Wickets int `json:"wickets"`
 }
 
+type BallScoreRequest struct {
+	Runs      int    `json:"runs"`
+	StrikerID string `json:"striker_id"`
+	BowlerID  string `json:"bowler_id"`
+	IsWicket  bool   `json:"is_wicket"`
+}
+
 type TeamScorecard struct {
 	TeamID   string `json:"team_id"`
 	TeamName string `json:"team_name"`

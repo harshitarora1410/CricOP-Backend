@@ -52,3 +52,10 @@ func RecordBall(c context.Context, input models.RecordDeliveryRequest) error {
 
 	return nil
 }
+
+func GetMatchScorecard(
+	matchID string,
+) (*models.MatchScorecardResponse, error) {
+
+	return dbHelper.GetMatchScorecard(matchID)
+}

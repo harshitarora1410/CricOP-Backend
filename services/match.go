@@ -4,8 +4,6 @@ import (
 	"backend/database/dbHelper"
 	"backend/models"
 	"errors"
-
-	"github.com/google/uuid"
 )
 
 func CreateMatch(req models.CreateMatchRequest, hostuserId string) (string, error) {
@@ -25,7 +23,7 @@ func CreateMatch(req models.CreateMatchRequest, hostuserId string) (string, erro
 	return matchID, nil
 }
 
-func StartMatchToss(matchID uuid.UUID,
+func StartMatchToss(matchID string,
 	req models.Toss,
 ) error {
 	if req.TossDecision != "bat" &&
@@ -70,7 +68,7 @@ func GetMatches() ([]models.MatchListResponse, error) {
 }
 
 func GetMatchByID(
-	matchID uuid.UUID,
+	matchID string,
 ) (models.MatchDetailsResponse, error) {
 
 	return dbHelper.GetMatchByID(matchID)

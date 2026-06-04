@@ -8,7 +8,6 @@ import (
 	"backend/services"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 )
 
 func CreateMatch(c *gin.Context) {
@@ -52,17 +51,10 @@ func CreateMatch(c *gin.Context) {
 }
 
 func StartMatchToss(c *gin.Context) {
-	matchIDParam := c.Param("id")
-	matchID, err := uuid.Parse(matchIDParam)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "invalid match id",
-		})
-		return
-	}
+	matchID := c.Param("id")
 
 	var req models.Toss
-	err = c.ShouldBindJSON(&req)
+	err := c.ShouldBindJSON(&req)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": "invalid request",
@@ -197,15 +189,7 @@ func GetMatches(c *gin.Context) {
 
 func GetMatchByID(c *gin.Context) {
 
-	matchIDString := c.Param("matchId")
-
-	matchID, err := uuid.Parse(matchIDString)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "invalid match id",
-		})
-		return
-	}
+	matchID := c.Param("matchId")
 
 	match, err := services.GetMatchByID(matchID)
 	if err != nil {

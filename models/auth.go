@@ -1,11 +1,9 @@
 package models
 
-import "github.com/google/uuid"
-
 type SignupRequest struct {
-	Name     string `json:"name"`
-	PhoneNo  string `json:"phone_no"`
-	Password string `json:"password"`
+	Name     string `json:"name" binding:"required"`
+	PhoneNo  string `json:"phone_no" binding:"required"`
+	Password string `json:"password" binding:"required"`
 }
 
 //type Login struct {
@@ -14,15 +12,15 @@ type SignupRequest struct {
 //}
 
 type Users struct {
-	ID       uuid.UUID `json:"id"`
-	Name     string    `json:"name"`
-	PhoneNo  string    `json:"phone_no"`
-	Password string    `json:"-"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	PhoneNo  string `json:"phone_no"`
+	Password string `json:"-"`
 }
 
 type PasswordRequest struct {
-	PhoneNo  string `json:"phone_no"`
-	Password string `json:"password"`
+	PhoneNo  string `json:"phone_no" binding:"required"`
+	Password string `json:"password" binding:"required"`
 }
 
 type UserResponse struct {

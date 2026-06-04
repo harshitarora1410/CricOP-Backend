@@ -4,19 +4,17 @@ import (
 	"backend/database"
 	"backend/models"
 	"context"
-
-	"github.com/google/uuid"
 )
 
 func GetPlayerMatchStats(
-	playerID uuid.UUID,
-	matchID uuid.UUID,
+	playerID string,
+	matchID string,
 ) (models.PlayerMatchStatsResponse, error) {
 
 	query := `
 	SELECT
-		player_id,
-		match_id,
+		player_id::text,
+		match_id::text,
 
 		COALESCE(runs, 0),
 		COALESCE(balls_faced, 0),
@@ -70,7 +68,7 @@ func GetPlayerMatchStats(
 }
 
 func GetPlayerCareerStats(
-	playerID uuid.UUID,
+	playerID string,
 ) (models.PlayerCareerStatsResponse, error) {
 
 	query := `
@@ -90,7 +88,7 @@ func GetPlayerCareerStats(
 
 	var stats models.PlayerCareerStatsResponse
 
-	stats.PlayerID = playerID.String()
+	stats.PlayerID = playerID
 
 	err := database.DB.QueryRow(
 		context.Background(),

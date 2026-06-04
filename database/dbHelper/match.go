@@ -44,8 +44,8 @@ func CreateMatch(
 }
 
 func StartMatchToss(
-	matchID uuid.UUID,
-	tossWinnerID uuid.UUID,
+	matchID string,
+	tossWinnerID string,
 	tossDecision string,
 ) error {
 
@@ -201,10 +201,10 @@ func SuperSetupMatch(
 func GetLiveMatchState(ctx context.Context, matchID string) (*models.LiveMatchStateResponse, error) {
 	query := `
 		SELECT 
-			m.id AS match_id,
+			m.id::text AS match_id,
 			COALESCE(m.venue, '') AS venue,
 			m.overs,
-			m.status,
+			m.status::text,
 			t1.name AS batting_team_name,
 			t2.name AS bowling_team_name,
 			COALESCE(u1.name, 'Yet to Bat') AS striker_name,
@@ -257,35 +257,29 @@ func GetMatches() ([]models.MatchListResponse, error) {
 
 	query := `
 	SELECT
-		m.id AS match_id,
-		m.status,
-		m.team1_id,
-		m.team2_id,
-		t1.name,
-		t2.name,
-
+		m.id::text AS match_id,
+		m.status::text,
+		COALESCE(m.team1_id::text, ''),
+		COALESCE(m.team2_id::text, ''),
+		COALESCE(m.host_user_id::text, ''),
+		COALESCE(t1.name, ''),
+		COALESCE(t2.name, ''),
 		COALESCE(m.venue, ''),
 		COALESCE(m.overs, 0),
 		COALESCE(i.inning_number, 1),
 		COALESCE(i.total_runs, 0),
 		COALESCE(i.wickets, 0),
-		i.batting_team_id,
+		COALESCE(i.batting_team_id::text, ''),
 		COALESCE(bt.name, '')
-
 	FROM matches m
-
 	JOIN teams t1
 		ON m.team1_id = t1.team_id
-
 	JOIN teams t2
 		ON m.team2_id = t2.team_id
-
 	LEFT JOIN innings i
 		ON i.match_id = m.id
-
 	LEFT JOIN teams bt
 		ON bt.team_id = i.batting_team_id
-
 	ORDER BY m.created_at DESC
 	`
 
@@ -298,14 +292,17 @@ func GetMatches() ([]models.MatchListResponse, error) {
 	}
 	defer rows.Close()
 
-	var matches []models.MatchListResponse
+	matches := []models.MatchListResponse{}
+
 	for rows.Next() {
 		var match models.MatchListResponse
+
 		err := rows.Scan(
 			&match.ID,
 			&match.Status,
 			&match.Team1ID,
 			&match.Team2ID,
+			&match.HostUserID,
 			&match.Team1Name,
 			&match.Team2Name,
 			&match.Venue,
@@ -316,29 +313,29 @@ func GetMatches() ([]models.MatchListResponse, error) {
 			&match.BattingTeamID,
 			&match.BattingTeamName,
 		)
-
 		if err != nil {
 			return nil, err
 		}
 
 		matches = append(matches, match)
 	}
+
 	return matches, nil
 }
 
 func GetMatchByID(
-	matchID uuid.UUID,
+	matchID string,
 ) (models.MatchDetailsResponse, error) {
 
 	query := `
 	SELECT
-		m.id,
-		m.status,
+		m.id::text,
+		m.status::text,
 		COALESCE(m.venue, ''),
 		COALESCE(m.overs, 0),
-		t1.team_id,
+		t1.team_id::text,
 		t1.name,
-		t2.team_id,
+		t2.team_id::text,
 		t2.name,
 
 		COALESCE(m.toss_winner_id::text, ''),

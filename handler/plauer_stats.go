@@ -5,30 +5,12 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 )
 
 func GetPlayerMatchStats(c *gin.Context) {
 
-	playerID, err := uuid.Parse(
-		c.Param("playerId"),
-	)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "invalid player id",
-		})
-		return
-	}
-
-	matchID, err := uuid.Parse(
-		c.Param("matchId"),
-	)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "invalid match id",
-		})
-		return
-	}
+	playerID := c.Param("playerId")
+	matchID := c.Param("matchId")
 
 	stats, err := services.GetPlayerMatchStats(
 		playerID,
@@ -47,16 +29,7 @@ func GetPlayerMatchStats(c *gin.Context) {
 
 func GetPlayerCareerStats(c *gin.Context) {
 
-	playerID, err := uuid.Parse(
-		c.Param("playerId"),
-	)
-
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "invalid player id",
-		})
-		return
-	}
+	playerID := c.Param("playerId")
 
 	stats, err := services.GetPlayerCareerStats(
 		playerID,

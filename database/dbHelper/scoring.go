@@ -4,8 +4,6 @@ import (
 	"backend/database"
 	"backend/models"
 	"context"
-
-	"github.com/google/uuid"
 )
 
 func GetInningsState(
@@ -18,9 +16,9 @@ func GetInningsState(
 	query := `
 SELECT
 i.status,
-i.match_id,
-i.batting_team_id,
-i.bowling_team_id,
+i.match_id::text,
+i.batting_team_id::text,
+i.bowling_team_id::text,
 i.total_wickets,
 m.allow_solo_batting
 FROM innings i
@@ -79,12 +77,12 @@ AND is_retired = FALSE
 	return count, nil
 }
 func GetBattingScorecard(
-	matchID uuid.UUID,
+	matchID string,
 ) ([]models.BattingScorecard, error) {
 
 	query := `
 	SELECT
-		u.id,
+		u.id::text,
 		u.name,
 		b.runs,
 		b.balls_faced,
@@ -110,7 +108,7 @@ func GetBattingScorecard(
 	}
 
 	defer rows.Close()
-	var batting []models.BattingScorecard
+	batting := []models.BattingScorecard{}
 	for rows.Next() {
 		var player models.BattingScorecard
 		err := rows.Scan(
@@ -134,12 +132,12 @@ func GetBattingScorecard(
 }
 
 func GetBowlingScorecard(
-	matchID uuid.UUID,
+	matchID string,
 ) ([]models.BowlingScorecard, error) {
 
 	query := `
 	SELECT
-		u.id,
+		u.id::text,
 		u.name,
 		bs.overs,
 		bs.runs_conceded,
@@ -158,12 +156,13 @@ func GetBowlingScorecard(
 		query,
 		matchID,
 	)
+
 	if err != nil {
 		return nil, err
 	}
 
 	defer rows.Close()
-	var bowling []models.BowlingScorecard
+	bowling := []models.BowlingScorecard{}
 	for rows.Next() {
 		var player models.BowlingScorecard
 		err := rows.Scan(
@@ -182,4 +181,24 @@ func GetBowlingScorecard(
 		)
 	}
 	return bowling, nil
+}
+func GetMatchScorecard(
+	matchID string,
+) (*models.MatchScorecardResponse, error) {
+
+	batting, err := GetBattingScorecard(matchID)
+	if err != nil {
+		return nil, err
+	}
+
+	bowling, err := GetBowlingScorecard(matchID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &models.MatchScorecardResponse{
+		MatchID: matchID,
+		Batting: batting,
+		Bowling: bowling,
+	}, nil
 }

@@ -104,7 +104,7 @@ func GetTeamPlayers(teamID string) ([]models.UserResponse, error) {
 
 	query := `
 	SELECT 
-		u.id,
+		u.id::text,
 		u.name,
 		u.phone_no
 	FROM team_players tp
@@ -125,7 +125,7 @@ func GetTeamPlayers(teamID string) ([]models.UserResponse, error) {
 
 	defer rows.Close()
 
-	var players []models.UserResponse
+	players := []models.UserResponse{}
 
 	for rows.Next() {
 
@@ -150,7 +150,7 @@ func GetTeam(teamID string) (*models.Team, error) {
 	var team models.Team
 
 	query := `
-		SELECT team_id, name, created_by, created_at, updated_at
+		SELECT team_id::text, name, created_by::text, created_at, updated_at
 		FROM teams
 		WHERE team_id = $1
 	`
@@ -178,7 +178,7 @@ func GetTeams() ([]models.Team, error) {
 
 	query := `
 	SELECT
-		team_id,
+		team_id::text,
 		name,
 		created_at
 	FROM teams
@@ -197,7 +197,7 @@ func GetTeams() ([]models.Team, error) {
 
 	defer rows.Close()
 
-	var teams []models.Team
+	teams := []models.Team{}
 
 	for rows.Next() {
 
@@ -214,10 +214,6 @@ func GetTeams() ([]models.Team, error) {
 		}
 
 		teams = append(teams, team)
-	}
-
-	if teams == nil {
-		teams = []models.Team{}
 	}
 
 	return teams, nil

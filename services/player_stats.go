@@ -3,13 +3,11 @@ package services
 import (
 	"backend/database/dbHelper"
 	"backend/models"
-
-	"github.com/google/uuid"
 )
 
 func GetPlayerMatchStats(
-	playerID uuid.UUID,
-	matchID uuid.UUID,
+	playerID string,
+	matchID string,
 ) (models.PlayerMatchStatsResponse, error) {
 
 	return dbHelper.GetPlayerMatchStats(
@@ -18,7 +16,7 @@ func GetPlayerMatchStats(
 	)
 }
 func GetPlayerCareerStats(
-	playerID uuid.UUID,
+	playerID string,
 ) (models.PlayerCareerStatsResponse, error) {
 
 	return dbHelper.GetPlayerCareerStats(

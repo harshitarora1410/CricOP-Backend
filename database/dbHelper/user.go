@@ -29,7 +29,7 @@ func GetUserByPhone(phone string) (*models.Users, error) {
 
 	user := models.Users{}
 	query := `
-	SELECT id, name, phone_no, password
+	SELECT id::text, name, phone_no, password
 	FROM users
 	WHERE phone_no = $1
 	`
@@ -72,7 +72,7 @@ WHERE phone_no = $2
 func GetUsers() ([]models.UserResponse, error) {
 
 	query := `
-	SELECT id,
+	SELECT id::text,
 	       name,
 	       phone_no
 	FROM users
@@ -89,7 +89,7 @@ func GetUsers() ([]models.UserResponse, error) {
 
 	defer rows.Close()
 
-	var users []models.UserResponse
+	users := []models.UserResponse{}
 	for rows.Next() {
 		var user models.UserResponse
 		err := rows.Scan(

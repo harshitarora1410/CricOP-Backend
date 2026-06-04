@@ -57,7 +57,7 @@ func Signup(c *gin.Context) {
 		return
 	}
 
-	token, err := utils.GenerateToken(user.ID.String())
+	token, err := utils.GenerateToken(user.ID)
 
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
@@ -108,7 +108,7 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	token, err := utils.GenerateToken(user.ID.String())
+	token, err := utils.GenerateToken(user.ID)
 
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
