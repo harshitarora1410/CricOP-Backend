@@ -3,11 +3,13 @@ package dbHelper
 import (
 	"backend/database"
 	"context"
+
+	"github.com/google/uuid"
 )
 
 func CompleteInnings(
 	ctx context.Context,
-	inningID string,
+	inningID uuid.UUID,
 ) error {
 
 	query := `

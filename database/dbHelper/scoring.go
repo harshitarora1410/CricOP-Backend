@@ -4,11 +4,13 @@ import (
 	"backend/database"
 	"backend/models"
 	"context"
+
+	"github.com/google/uuid"
 )
 
 func GetInningsState(
 	c context.Context,
-	inningsID string,
+	inningsID uuid.UUID,
 ) (*models.InningsState, error) {
 
 	var innings models.InningsState

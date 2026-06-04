@@ -107,7 +107,7 @@ func UpdateInningStats(
 	return err
 }
 
-func UpdateBattingScorecard(ctx context.Context, tx pgx.Tx, inningID string, playerID string, runs int, isLegalDelivery bool, isWicket bool, dismissalType *string) error {
+func UpdateBattingScorecard(ctx context.Context, tx pgx.Tx, inningID string, playerID uuid.UUID, runs int, isLegalDelivery bool, isWicket bool, dismissalType *string) error {
 	query := `
 		INSERT INTO batting_scorecards (id, inning_id, player_id, runs, balls_faced, fours, sixes, is_out, dismissal_type)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -139,7 +139,7 @@ func UpdateBowlingScorecard(
 	ctx context.Context,
 	tx pgx.Tx,
 	inningID string,
-	bowlerID string,
+	bowlerID uuid.UUID,
 	totalRuns int,
 	isLegalDelivery bool,
 	isWicket bool,

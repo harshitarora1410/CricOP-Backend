@@ -40,7 +40,7 @@ func RecordDelivery(
 	overNumber := legalBalls / 6
 	ballNumber := (legalBalls % 6) + 1
 	delivery := models.DeliveryRecord{
-		InningID:        inningID,
+		InningID:        req.InningID,
 		OverNumber:      overNumber,
 		BallNumber:      ballNumber,
 		StrikerID:       req.StrikerID,
@@ -117,6 +117,38 @@ func RecordDelivery(
 		req.Wicket,
 		req.WicketType,
 	)
+	matchID, err := dbHelper.GetMatchIDFromInning(
+		ctx,
+		tx,
+		inningID,
+	)
+
+	if err != nil {
+		return err
+	}
+	err = dbHelper.UpdateBatterMatchStats(
+		ctx,
+		tx,
+		matchID,
+		req.StrikerID,
+		req.RunsBat,
+		isLegalForBatter,
+	)
+	if err != nil {
+		return err
+	}
+	err = dbHelper.UpdateBowlerMatchStats(
+		ctx,
+		tx,
+		matchID,
+		req.BowlerID,
+		totalRuns,
+		isLegalDelivery,
+		req.Wicket,
+	)
+	if err != nil {
+		return err
+	}
 	if err != nil {
 		return err
 	}

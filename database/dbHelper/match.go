@@ -162,9 +162,18 @@ func SuperSetupMatch(
 	}
 
 	for _, playerID := range req.Team1Players {
-		_, err = tx.Exec(context.Background(),
-			`INSERT INTO team_players (team_id, player_id) VALUES ($1,$2) ON CONFLICT (team_id, player_id) DO NOTHING`,
-			req.Team1ID, playerID,
+		_, err = tx.Exec(
+			context.Background(),
+			`
+		INSERT INTO player_match_stats (
+			match_id,
+			player_id
+		)
+		VALUES ($1, $2)
+		ON CONFLICT (player_id, match_id) DO NOTHING
+		`,
+			matchID,
+			playerID,
 		)
 		if err != nil {
 			return "", err
@@ -172,9 +181,18 @@ func SuperSetupMatch(
 	}
 
 	for _, playerID := range req.Team2Players {
-		_, err = tx.Exec(context.Background(),
-			`INSERT INTO team_players (team_id, player_id) VALUES ($1,$2) ON CONFLICT (team_id, player_id) DO NOTHING`,
-			req.Team2ID, playerID,
+		_, err = tx.Exec(
+			context.Background(),
+			`
+		INSERT INTO player_match_stats (
+			match_id,
+			player_id
+		)
+		VALUES ($1, $2)
+		ON CONFLICT (player_id, match_id) DO NOTHING
+		`,
+			matchID,
+			playerID,
 		)
 		if err != nil {
 			return "", err
