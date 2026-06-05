@@ -80,12 +80,13 @@ func SetupRoutes(r *gin.Engine) {
 
 		// matches routes
 		protected.POST("/matches", handler.CreateMatch)
-		protected.POST("/matches/:matchid/toss", handler.StartMatchToss)
+		protected.POST("/matches/:matchId/toss", handler.StartMatchToss)
 		protected.POST("/matches/start", handler.StartMatch)
 		protected.POST("/matches/setup", handler.SuperSetupMatchHandler)
+		protected.PATCH("/matches/:matchId/state", handler.UpdateMatchState)
 
 		// innings routes
-		protected.POST("/matches/:matchid/innings", handler.StartInning)
+		protected.POST("/matches/:matchId/innings", handler.StartInning)
 
 		// teams routes
 		protected.POST("/teams", handler.CreateTeams)

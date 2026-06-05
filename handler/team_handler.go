@@ -1,9 +1,7 @@
 package handler
 
 import (
-	"backend/database"
 	"backend/database/dbHelper"
-	"context"
 	"net/http"
 
 	"backend/models"
@@ -116,51 +114,14 @@ func GetTeam(c *gin.Context) {
 	})
 }
 
-func GetTeamPlayers(teamID *gin.Context) {
-
-	query := `
-	SELECT 
-		u.id,
-		u.name,
-		u.phone_no
-	FROM team_players tp
-	INNER JOIN users u
-	ON tp.player_id = u.id
-	WHERE tp.team_id = $1
-	`
-
-	rows, err := database.DB.Query(
-		context.Background(),
-		query,
-		teamID,
-	)
-
+func GetTeamPlayers(c *gin.Context) {
+	teamID := c.Param("id")
+	players, err := dbHelper.GetTeamPlayers(teamID)
 	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to fetch players"})
 		return
 	}
-
-	defer rows.Close()
-
-	var players []models.UserResponse
-
-	for rows.Next() {
-
-		var player models.UserResponse
-
-		err := rows.Scan(
-			&player.ID,
-			&player.Name,
-			&player.PhoneNo,
-		)
-
-		if err != nil {
-			return
-		}
-
-		players = append(players, player)
-	}
-
-	return
+	c.JSON(http.StatusOK, players)
 }
 
 func GetTeams(c *gin.Context) {

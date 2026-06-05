@@ -3,7 +3,7 @@ package models
 import "github.com/google/uuid"
 
 type RecordDeliveryRequest struct {
-	InningID     uuid.UUID  `json:"inning_id" binding:"required"`
+	InningID     uuid.UUID  `json:"inning_id,omitempty"`
 	StrikerID    uuid.UUID  `json:"striker_id" binding:"required"`
 	NonStrikerID *uuid.UUID `json:"non_striker_id,omitempty"`
 	BowlerID     uuid.UUID  `json:"bowler_id" binding:"required"`

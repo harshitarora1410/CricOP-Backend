@@ -2,24 +2,23 @@ package dbHelper
 
 import (
 	"backend/models"
-	"context"
+	"database/sql"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/jmoiron/sqlx"
 )
 
-func UpdateMatchStatusLive(ctx context.Context, tx pgx.Tx, matchID string) error {
+func UpdateMatchStatusLive(tx *sqlx.Tx, matchID string) error {
 	query := `UPDATE matches SET status = 'live' WHERE id = $1`
-	_, err := tx.Exec(ctx, query, matchID)
+	_, err := tx.Exec(query, matchID)
 	return err
 }
 
-func CreateInning(ctx context.Context, tx pgx.Tx, inningID string, matchID string, req models.StartInningRequest) error {
+func CreateInning(tx *sqlx.Tx, inningID string, matchID string, req models.StartInningRequest) error {
 	query := `
 		INSERT INTO innings (id, match_id, inning_number, batting_team_id, bowling_team_id)
 		VALUES ($1, $2, $3, $4, $5)
 	`
 	_, err := tx.Exec(
-		ctx,
 		query,
 		inningID,
 		matchID,
@@ -31,8 +30,7 @@ func CreateInning(ctx context.Context, tx pgx.Tx, inningID string, matchID strin
 }
 
 func ResetLiveMatchStats(
-	ctx context.Context,
-	tx pgx.Tx,
+	tx *sqlx.Tx,
 	matchID string,
 	inningID string,
 	battingTeamID string,
@@ -53,13 +51,12 @@ func ResetLiveMatchStats(
 	    last_updated = NOW()
 	WHERE match_id = $4
 	`
-	_, err := tx.Exec(ctx, query, inningID, battingTeamID, bowlingTeamID, matchID)
+	_, err := tx.Exec(query, inningID, battingTeamID, bowlingTeamID, matchID)
 	return err
 }
 
 func UpdateMatchNewInning(
-	ctx context.Context,
-	tx pgx.Tx,
+	tx *sqlx.Tx,
 	matchID string,
 	battingTeamID string,
 	bowlingTeamID string,
@@ -73,18 +70,46 @@ func UpdateMatchNewInning(
 	    current_bowler_id = NULL
 	WHERE id = $3
 	`
-	_, err := tx.Exec(ctx, query, battingTeamID, bowlingTeamID, matchID)
+	_, err := tx.Exec(query, battingTeamID, bowlingTeamID, matchID)
 	return err
 }
-func GetLegalBalls(ctx context.Context, tx pgx.Tx, inningID string) (int, error) {
+func GetLegalBalls(tx *sqlx.Tx, inningID string) (int, error) {
 	var legalBalls int
 	query := `
 	SELECT legal_balls
 	FROM live_match_stats
 	WHERE innings_id = $1
-	FOR UPDATE
 	`
 
-	err := tx.QueryRow(ctx, query, inningID).Scan(&legalBalls)
+	err := tx.Get(&legalBalls, query, inningID)
+	if err == sql.ErrNoRows {
+		var state struct {
+			MatchID       string `db:"match_id"`
+			BattingTeamID string `db:"batting_team_id"`
+			BowlingTeamID string `db:"bowling_team_id"`
+		}
+
+		err = tx.Get(&state, `
+			SELECT match_id::text, batting_team_id::text, bowling_team_id::text 
+			FROM innings WHERE id = $1
+		`, inningID)
+
+		if err != nil {
+			return 0, err
+		}
+
+		_, err = tx.Exec(`
+			INSERT INTO live_match_stats (match_id, innings_id, batting_team_id, bowling_team_id)
+			VALUES ($1, $2, $3, $4)
+			ON CONFLICT (match_id) DO UPDATE SET innings_id = EXCLUDED.innings_id
+		`, state.MatchID, inningID, state.BattingTeamID, state.BowlingTeamID)
+
+		if err != nil {
+			return 0, err
+		}
+
+		return 0, nil
+	}
+
 	return legalBalls, err
 }

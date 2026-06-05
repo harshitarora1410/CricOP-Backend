@@ -4,7 +4,8 @@ import (
 	"backend/database"
 	"backend/database/dbHelper"
 	"backend/models"
-	"context"
+
+	"github.com/google/uuid"
 )
 
 func RecordDelivery(
@@ -12,15 +13,13 @@ func RecordDelivery(
 	req models.RecordDeliveryRequest,
 ) error {
 
-	ctx := context.Background()
-	tx, err := database.DB.Begin(ctx)
+	tx, err := database.DB.Beginx()
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer tx.Rollback()
 
 	legalBalls, err := dbHelper.GetLegalBalls(
-		ctx,
 		tx,
 		inningID,
 	)
@@ -37,10 +36,22 @@ func RecordDelivery(
 		isLegalDelivery = false
 	}
 
+	parsedInningID, err := uuid.Parse(inningID)
+	if err != nil {
+		return err
+	}
+
+	if req.ExtraType != nil && *req.ExtraType == "" {
+		req.ExtraType = nil
+	}
+	if req.WicketType != nil && *req.WicketType == "" {
+		req.WicketType = nil
+	}
+
 	overNumber := legalBalls / 6
 	ballNumber := (legalBalls % 6) + 1
 	delivery := models.DeliveryRecord{
-		InningID:        req.InningID,
+		InningID:        parsedInningID,
 		OverNumber:      overNumber,
 		BallNumber:      ballNumber,
 		StrikerID:       req.StrikerID,
@@ -59,7 +70,6 @@ func RecordDelivery(
 	}
 
 	err = dbHelper.InsertDelivery(
-		ctx,
 		tx,
 		delivery,
 	)
@@ -68,7 +78,6 @@ func RecordDelivery(
 	}
 
 	err = dbHelper.UpdateInningStats(
-		ctx,
 		tx,
 		inningID,
 		totalRuns,
@@ -82,7 +91,6 @@ func RecordDelivery(
 	}
 
 	err = dbHelper.UpdateLiveMatchStats(
-		ctx,
 		tx,
 		inningID,
 		totalRuns,
@@ -109,7 +117,6 @@ func RecordDelivery(
 	}
 
 	err = dbHelper.UpdateBattingScorecard(
-		ctx,
 		tx,
 		inningID,
 		req.StrikerID,
@@ -122,20 +129,18 @@ func RecordDelivery(
 		return err
 	}
 
-	// Handle non-striker out (e.g., run out)
 	if req.Wicket &&
 		req.PlayerOutID != nil &&
 		req.NonStrikerID != nil &&
 		*req.PlayerOutID == *req.NonStrikerID {
 
 		err = dbHelper.UpdateBattingScorecard(
-			ctx,
 			tx,
 			inningID,
 			*req.NonStrikerID,
-			0,     // No runs added for the ball they didn't face
-			false, // Not a legal delivery faced by them
-			true,  // They are out
+			0,
+			false,
+			true,
 			req.WicketType,
 		)
 		if err != nil {
@@ -144,7 +149,6 @@ func RecordDelivery(
 	}
 
 	err = dbHelper.UpdateBowlingScorecard(
-		ctx,
 		tx,
 		inningID,
 		req.BowlerID,
@@ -154,7 +158,6 @@ func RecordDelivery(
 		req.WicketType,
 	)
 	matchID, err := dbHelper.GetMatchIDFromInning(
-		ctx,
 		tx,
 		inningID,
 	)
@@ -163,7 +166,6 @@ func RecordDelivery(
 		return err
 	}
 	err = dbHelper.UpdateBatterMatchStats(
-		ctx,
 		tx,
 		matchID,
 		req.StrikerID,
@@ -174,16 +176,34 @@ func RecordDelivery(
 		return err
 	}
 
-	// Update non-striker match stats if they are out
 	if req.Wicket && req.PlayerOutID != nil && req.NonStrikerID != nil && *req.PlayerOutID == *req.NonStrikerID {
 		err = dbHelper.UpdateBatterMatchStats(
-			ctx,
 			tx,
 			matchID,
 			*req.NonStrikerID,
 			0,
 			false,
 		)
+		if err != nil {
+			return err
+		}
+
+		_, err = tx.Exec(`UPDATE matches SET non_striker_id = NULL WHERE id = $1`, matchID)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(`UPDATE live_match_stats SET non_striker_id = NULL WHERE match_id = $1`, matchID)
+		if err != nil {
+			return err
+		}
+	}
+
+	if isStrikerOut {
+		_, err = tx.Exec(`UPDATE matches SET striker_id = NULL WHERE id = $1`, matchID)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(`UPDATE live_match_stats SET striker_id = NULL WHERE match_id = $1`, matchID)
 		if err != nil {
 			return err
 		}
@@ -195,7 +215,6 @@ func RecordDelivery(
 		*req.WicketType != "retired_hurt"
 
 	err = dbHelper.UpdateBowlerMatchStats(
-		ctx,
 		tx,
 		matchID,
 		req.BowlerID,
@@ -207,10 +226,8 @@ func RecordDelivery(
 		return err
 	}
 
-	// Update fielder stats
 	if req.Wicket && req.FielderID != nil && req.WicketType != nil {
 		err = dbHelper.UpdateFielderMatchStats(
-			ctx,
 			tx,
 			matchID,
 			*req.FielderID,
@@ -236,7 +253,6 @@ func RecordDelivery(
 	if rotateDueToRuns != rotateDueToOverEnd {
 
 		err = dbHelper.RotateStrike(
-			ctx,
 			tx,
 			inningID,
 		)
@@ -246,7 +262,6 @@ func RecordDelivery(
 	}
 
 	_, err = dbHelper.CheckAndConcludeMatch(
-		ctx,
 		tx,
 		inningID,
 	)
@@ -254,5 +269,5 @@ func RecordDelivery(
 		return err
 	}
 
-	return tx.Commit(ctx)
+	return tx.Commit()
 }

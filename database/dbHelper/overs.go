@@ -1,14 +1,12 @@
 package dbHelper
 
 import (
-	"context"
 	"fmt"
 
 	"backend/database"
 )
 
 func GetNextBallNumber(
-	ctx context.Context,
 	inningID string,
 ) (int, int, error) {
 
@@ -16,15 +14,11 @@ func GetNextBallNumber(
 
 	query := `
 SELECT legal_balls
-FROM innings
-WHERE id = $1
+FROM live_match_stats
+WHERE innings_id = $1
 `
 
-	err := database.DB.QueryRow(
-		ctx,
-		query,
-		inningID,
-	).Scan(&legalBalls)
+	err := database.DB.Get(&legalBalls, query, inningID)
 
 	if err != nil {
 		return 0, 0, err

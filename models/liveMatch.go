@@ -49,18 +49,18 @@ type BowlerScore struct {
 	Wickets  int    `json:"wickets"`
 }
 type MatchListResponse struct {
-	ID              string `json:"id" binding:"required"`
-	Status          string `json:"status" binding:"required"`
-	Team1ID         string `json:"team1_id" binding:"required"`
-	Team2ID         string `json:"team2_id" binding:"required"`
-	HostUserID      string `json:"host_user_id" binding:"required"`
-	Team1Name       string `json:"team_1_name" binding:"required"`
-	Team2Name       string `json:"team_2_name" binding:"required"`
-	Venue           string `json:"venue"`
-	Overs           int    `json:"overs" binding:"required"`
-	CurrentInnings  int    `json:"currentInnings"`
-	TotalRuns       int    `json:"total_runs"`
-	Wickets         int    `json:"wickets"`
-	BattingTeamID   string `json:"batting_team_id"`
-	BattingTeamName string `json:"batting_team_name"`
+	ID              string `json:"id" db:"id" binding:"required"`
+	Status          string `json:"status" db:"status" binding:"required"`
+	Team1ID         string `json:"team1_id" db:"team1_id" binding:"required"`
+	Team2ID         string `json:"team2_id" db:"team2_id" binding:"required"`
+	HostUserID      string `json:"host_user_id" db:"host_user_id" binding:"required"`
+	Team1Name       string `json:"team_1_name" db:"team_1_name" binding:"required"`
+	Team2Name       string `json:"team_2_name" db:"team_2_name" binding:"required"`
+	Venue           string `json:"venue" db:"venue"`
+	Overs           int    `json:"overs" db:"overs" binding:"required"`
+	CurrentInnings  int    `json:"currentInnings" db:"current_innings"`
+	TotalRuns       int    `json:"total_runs" db:"total_runs"`
+	Wickets         int    `json:"wickets" db:"wickets"`
+	BattingTeamID   string `json:"batting_team_id" db:"batting_team_id"`
+	BattingTeamName string `json:"batting_team_name" db:"batting_team_name"`
 }

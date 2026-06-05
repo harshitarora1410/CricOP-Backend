@@ -1,8 +1,6 @@
 package dbHelper
 
 import (
-	"context"
-
 	"backend/database"
 	"backend/models"
 )
@@ -15,39 +13,19 @@ func CreateUser(user *models.Users) error {
 	RETURNING id
 	`
 
-	err := database.DB.QueryRow(
-		context.Background(),
-		query,
-		user.Name,
-		user.PhoneNo,
-		user.Password,
-	).Scan(&user.ID)
-
-	return err
+	return database.DB.Get(&user.ID, query, user.Name, user.PhoneNo, user.Password)
 }
 
 func GetUserByPhone(phone string) (*models.Users, error) {
 
 	user := models.Users{}
 	query := `
-	SELECT id::text, name, phone_no, password
+	SELECT id, name, phone_no, password
 	FROM users
 	WHERE phone_no = $1
 	`
 
-	row := database.DB.QueryRow(
-		context.Background(),
-		query,
-		phone,
-	)
-
-	err := row.Scan(
-		&user.ID,
-		&user.Name,
-		&user.PhoneNo,
-		&user.Password,
-	)
-
+	err := database.DB.Get(&user, query, phone)
 	if err != nil {
 		return nil, err
 	}
@@ -61,49 +39,21 @@ UPDATE users
 SET password = $1
 WHERE phone_no = $2
 `
-	_, err := database.DB.Exec(
-		context.Background(),
-		query,
-		phoneNo,
-		hashedPassword,
-	)
+	_, err := database.DB.Exec(query, hashedPassword, phoneNo)
 	return err
 }
 
 func GetUsers() ([]models.UserResponse, error) {
 
 	query := `
-	SELECT id::text,
+	SELECT id,
 	       name,
 	       phone_no
 	FROM users
 	`
 
-	rows, err := database.DB.Query(
-		context.Background(),
-		query,
-	)
-
-	if err != nil {
-		return nil, err
-	}
-
-	defer rows.Close()
-
 	users := []models.UserResponse{}
-	for rows.Next() {
-		var user models.UserResponse
-		err := rows.Scan(
-			&user.ID,
-			&user.Name,
-			&user.PhoneNo,
-		)
+	err := database.DB.Select(&users, query)
 
-		if err != nil {
-			return nil, err
-		}
-		users = append(users, user)
-	}
-
-	return users, nil
+	return users, err
 }

@@ -13,19 +13,19 @@ func GetLiveMatch(
 
 	query := `
 SELECT
-m.id::text,
-m.team1_id::text,
-m.team2_id::text,
-t1.name,
-t2.name,
-i.inning_number,
-i.total_runs,
-i.wickets,
-i.completed_overs,
-i.balls_in_current_over,
-COALESCE(lms.striker_id::text, ''),
-COALESCE(lms.non_striker_id::text, ''),
-COALESCE(lms.bowler_id::text, '')
+m.id::text AS id,
+m.team1_id::text AS team1_id,
+m.team2_id::text AS team2_id,
+t1.name AS team_1_name,
+t2.name AS team_2_name,
+i.inning_number AS currentInnings,
+i.total_runs AS total_runs,
+i.wickets AS wickets,
+i.completed_overs AS completed_overs,
+i.balls_in_current_over AS balls_in_current_over,
+COALESCE(lms.striker_id::text, '') AS striker_id,
+COALESCE(lms.non_striker_id::text, '') AS non_striker_id,
+COALESCE(lms.bowler_id::text, '') AS current_bowler_id
 FROM matches m
 
 JOIN innings i
@@ -47,25 +47,7 @@ LIMIT 1
 
 	var live models.LiveMatchResponse
 
-	err := database.DB.QueryRow(
-		ctx,
-		query,
-		matchID,
-	).Scan(
-		&live.ID,
-		&live.Team1ID,
-		&live.Team2ID,
-		&live.Team1Name,
-		&live.Team2Name,
-		&live.CurrentInnings,
-		&live.TotalRuns,
-		&live.Wickets,
-		&live.CompletedOvers,
-		&live.BallsInCurrentOver,
-		&live.StrikerID,
-		&live.NonStrikerID,
-		&live.CurrentBowlerID,
-	)
+	err := database.DB.Get(&live, query, matchID)
 
 	if err != nil {
 		return nil, err

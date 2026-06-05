@@ -13,9 +13,9 @@ type AddPlayersToTeamRequest struct {
 }
 
 type Team struct {
-	ID        string    `db:"id" json:"id"`
+	ID        string    `db:"team_id" json:"id"`
 	Name      string    `db:"name" json:"name" binding:"required"`
 	CreatedBy string    `db:"created_by" json:"created_by"`
-	CreatedAt time.Time `json:"created_at" json:"created_at"`
+	CreatedAt time.Time `db:"created_at" json:"created_at"`
 	UpdatedAt time.Time `db:"updated_at" json:"updated_at"`
 }

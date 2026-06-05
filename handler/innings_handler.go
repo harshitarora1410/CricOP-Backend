@@ -10,7 +10,7 @@ import (
 )
 
 func StartInning(c *gin.Context) {
-	matchID := c.Param("id")
+	matchID := c.Param("matchId")
 
 	var req models.StartInningRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

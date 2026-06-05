@@ -9,38 +9,32 @@ import (
 func GetDashboardStats(ctx context.Context) (models.DashboardStats, error) {
 	var stats models.DashboardStats
 
-	// Get Live Matches
-	err := database.DB.QueryRow(ctx, "SELECT COUNT(*) FROM matches WHERE status = 'live'").Scan(&stats.LiveMatches)
+	err := database.DB.Get(&stats.LiveMatches, "SELECT COUNT(*) FROM matches WHERE status = 'live'")
 	if err != nil {
 		return stats, err
 	}
 
-	// Get Total Matches
-	err = database.DB.QueryRow(ctx, "SELECT COUNT(*) FROM matches").Scan(&stats.TotalMatches)
+	err = database.DB.Get(&stats.TotalMatches, "SELECT COUNT(*) FROM matches")
 	if err != nil {
 		return stats, err
 	}
 
-	// Get Total Players
-	err = database.DB.QueryRow(ctx, "SELECT COUNT(*) FROM users").Scan(&stats.TotalPlayers)
+	err = database.DB.Get(&stats.TotalPlayers, "SELECT COUNT(*) FROM users")
 	if err != nil {
 		return stats, err
 	}
 
-	// Get Total Teams
-	err = database.DB.QueryRow(ctx, "SELECT COUNT(*) FROM teams").Scan(&stats.TotalTeams)
+	err = database.DB.Get(&stats.TotalTeams, "SELECT COUNT(*) FROM teams")
 	if err != nil {
 		return stats, err
 	}
 
-	// Get Upcoming Matches (scheduled)
-	err = database.DB.QueryRow(ctx, "SELECT COUNT(*) FROM matches WHERE status = 'scheduled'").Scan(&stats.UpcomingMatches)
+	err = database.DB.Get(&stats.UpcomingMatches, "SELECT COUNT(*) FROM matches WHERE status = 'scheduled'")
 	if err != nil {
 		return stats, err
 	}
 
-	// Get Completed Matches
-	err = database.DB.QueryRow(ctx, "SELECT COUNT(*) FROM matches WHERE status = 'completed'").Scan(&stats.CompletedMatches)
+	err = database.DB.Get(&stats.CompletedMatches, "SELECT COUNT(*) FROM matches WHERE status = 'completed'")
 	if err != nil {
 		return stats, err
 	}

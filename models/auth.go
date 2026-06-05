@@ -24,7 +24,7 @@ type PasswordRequest struct {
 }
 
 type UserResponse struct {
-	ID      string `json:"id"`
-	Name    string `json:"name"`
-	PhoneNo string `json:"phone_no"`
+	ID      string `json:"id" db:"id"`
+	Name    string `json:"name" db:"name"`
+	PhoneNo string `json:"phone_no" db:"phone_no"`
 }

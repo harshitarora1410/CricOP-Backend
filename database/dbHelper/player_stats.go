@@ -3,7 +3,6 @@ package dbHelper
 import (
 	"backend/database"
 	"backend/models"
-	"context"
 )
 
 func GetPlayerMatchStats(
@@ -13,22 +12,22 @@ func GetPlayerMatchStats(
 
 	query := `
 	SELECT
-		player_id::text,
-		match_id::text,
+		player_id,
+		match_id,
 
-		COALESCE(runs, 0),
-		COALESCE(balls_faced, 0),
+		COALESCE(runs, 0) AS runs,
+		COALESCE(balls_faced, 0) AS balls_faced,
 
-		COALESCE(fours, 0),
-		COALESCE(sixes, 0),
+		COALESCE(fours, 0) AS fours,
+		COALESCE(sixes, 0) AS sixes,
 
-		COALESCE(wickets, 0),
+		COALESCE(wickets, 0) AS wickets,
 
-		COALESCE(overs_bowled, 0),
-		COALESCE(runs_conceded, 0),
+		COALESCE(overs_bowled, 0) AS overs_bowled,
+		COALESCE(runs_conceded, 0) AS runs_conceded,
 
-		COALESCE(catches, 0),
-		COALESCE(run_outs, 0)
+		COALESCE(catches, 0) AS catches,
+		COALESCE(run_outs, 0) AS run_outs
 
 	FROM player_match_stats
 	WHERE player_id = $1
@@ -36,30 +35,7 @@ func GetPlayerMatchStats(
 	`
 
 	var stats models.PlayerMatchStatsResponse
-
-	err := database.DB.QueryRow(
-		context.Background(),
-		query,
-		playerID,
-		matchID,
-	).Scan(
-		&stats.PlayerID,
-		&stats.MatchID,
-
-		&stats.Runs,
-		&stats.BallsFaced,
-
-		&stats.Fours,
-		&stats.Sixes,
-
-		&stats.Wickets,
-
-		&stats.OversBowled,
-		&stats.RunsConceded,
-
-		&stats.Catches,
-		&stats.RunOuts,
-	)
+	err := database.DB.Get(&stats, query, playerID, matchID)
 
 	if err != nil {
 		return models.PlayerMatchStatsResponse{}, err
@@ -73,37 +49,23 @@ func GetPlayerCareerStats(
 
 	query := `
 	SELECT
-		COUNT(match_id),
-		COALESCE(SUM(runs), 0),
-		COALESCE(SUM(balls_faced), 0),
-		COALESCE(SUM(fours), 0),
-		COALESCE(SUM(sixes), 0),
-		COALESCE(SUM(wickets), 0),
-		COALESCE(SUM(overs_bowled), 0),
-		COALESCE(SUM(catches), 0)
+		COUNT(match_id) AS matches,
+		COALESCE(SUM(runs), 0) AS runs,
+		COALESCE(SUM(balls_faced), 0) AS balls_faced,
+		COALESCE(SUM(fours), 0) AS fours,
+		COALESCE(SUM(sixes), 0) AS sixes,
+		COALESCE(SUM(wickets), 0) AS wickets,
+		COALESCE(SUM(overs_bowled), 0) AS overs_bowled,
+		COALESCE(SUM(catches), 0) AS catches
 
 	FROM player_match_stats
 	WHERE player_id = $1
 	`
 
 	var stats models.PlayerCareerStatsResponse
-
 	stats.PlayerID = playerID
 
-	err := database.DB.QueryRow(
-		context.Background(),
-		query,
-		playerID,
-	).Scan(
-		&stats.Matches,
-		&stats.Runs,
-		&stats.BallsFaced,
-		&stats.Fours,
-		&stats.Sixes,
-		&stats.Wickets,
-		&stats.OversBowled,
-		&stats.Catches,
-	)
+	err := database.DB.Get(&stats, query, playerID)
 
 	if err != nil {
 		return models.PlayerCareerStatsResponse{}, err

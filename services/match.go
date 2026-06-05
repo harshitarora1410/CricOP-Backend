@@ -73,3 +73,7 @@ func GetMatchByID(
 
 	return dbHelper.GetMatchByID(matchID)
 }
+
+func UpdateMatchState(matchID string, strikerID, nonStrikerID, bowlerID *string) error {
+	return dbHelper.UpdateMatchState(matchID, strikerID, nonStrikerID, bowlerID)
+}

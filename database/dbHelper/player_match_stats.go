@@ -1,16 +1,14 @@
 package dbHelper
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
+	"github.com/jmoiron/sqlx"
 )
 
 func UpdateBatterMatchStats(
-	ctx context.Context,
-	tx pgx.Tx,
+	tx *sqlx.Tx,
 	matchID uuid.UUID,
 	playerID uuid.UUID,
 	runs int,
@@ -45,7 +43,6 @@ func UpdateBatterMatchStats(
 	`
 
 	tag, err := tx.Exec(
-		ctx,
 		query,
 		runs,
 		isLegalBall,
@@ -54,7 +51,7 @@ func UpdateBatterMatchStats(
 		matchID,
 		playerID,
 	)
-	fmt.Println("batting scorecard updated", tag.RowsAffected())
+	fmt.Println("batting scorecard updated", tag)
 	fmt.Println("UPDATE BATTER")
 	fmt.Println("matchID =", matchID)
 	fmt.Println("playerID =", playerID)
@@ -64,8 +61,7 @@ func UpdateBatterMatchStats(
 }
 
 func UpdateBowlerMatchStats(
-	ctx context.Context,
-	tx pgx.Tx,
+	tx *sqlx.Tx,
 	matchID uuid.UUID,
 	playerID uuid.UUID,
 	runsConceded int,
@@ -93,7 +89,6 @@ func UpdateBowlerMatchStats(
 	`
 
 	tag, err := tx.Exec(
-		ctx,
 		query,
 		runsConceded,
 		isLegalBall,
@@ -101,14 +96,13 @@ func UpdateBowlerMatchStats(
 		matchID,
 		playerID,
 	)
-	fmt.Println("bowling scorecard updated", tag.RowsAffected())
+	fmt.Println("bowling scorecard updated", tag)
 
 	return err
 }
 
 func UpdateFielderMatchStats(
-	ctx context.Context,
-	tx pgx.Tx,
+	tx *sqlx.Tx,
 	matchID uuid.UUID,
 	playerID uuid.UUID,
 	wicketType string,
@@ -139,7 +133,6 @@ func UpdateFielderMatchStats(
 	`
 
 	_, err := tx.Exec(
-		ctx,
 		query,
 		catches,
 		runOuts,
@@ -151,22 +144,13 @@ func UpdateFielderMatchStats(
 }
 
 func GetMatchIDFromInning(
-	ctx context.Context,
-	tx pgx.Tx,
+	tx *sqlx.Tx,
 	inningID string,
 ) (uuid.UUID, error) {
 
 	var matchID uuid.UUID
 
-	err := tx.QueryRow(
-		ctx,
-		`
-		SELECT match_id
-		FROM innings
-		WHERE id = $1
-		`,
-		inningID,
-	).Scan(&matchID)
+	err := tx.Get(&matchID, `SELECT match_id FROM innings WHERE id = $1`, inningID)
 
 	return matchID, err
 }

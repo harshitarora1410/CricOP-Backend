@@ -2,15 +2,9 @@ package services
 
 import (
 	"backend/database/dbHelper"
-	"context"
+	"backend/models"
 )
 
-func GetLiveMatch(matchID string) (interface{}, error) {
-
-	ctx := context.Background()
-
-	return dbHelper.GetLiveMatch(
-		ctx,
-		matchID,
-	)
+func GetLiveMatch(matchID string) (*models.LiveMatchStateResponse, error) {
+	return dbHelper.GetLiveMatchState(matchID)
 }

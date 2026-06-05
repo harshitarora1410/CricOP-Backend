@@ -64,35 +64,44 @@ type SuperStartMatchRequest struct {
 }
 
 type LiveMatchStateResponse struct {
-	MatchID            string  `json:"match_id"`
-	InningID           string  `json:"inning_id"`
-	Venue              string  `json:"venue"`
-	Overs              int     `json:"overs"`
-	Status             string  `json:"status"`
-	BattingTeamName    string  `json:"batting_team_name"`
-	BowlingTeamName    string  `json:"bowling_team_name"`
-	StrikerName        string  `json:"striker_name"`
-	NonStrikerName     string  `json:"non_striker_name"`
-	CurrentBowlerName  string  `json:"current_bowler_name"`
-	InningNumber       int     `json:"inning_number"`
-	TotalRuns          int     `json:"total_runs"`
-	Wickets            int     `json:"wickets"`
-	CompletedOvers     int     `json:"completed_overs"`
-	BallsInCurrentOver int     `json:"balls_in_current_over"`
-	DisplayOvers       float64 `json:"display_overs"`
-	HostUserID         string  `json:"host_user_id"`
+	MatchID            string  `json:"match_id" db:"match_id"`
+	InningID           string  `json:"inning_id" db:"inning_id"`
+	Team1ID            string  `json:"team1_id" db:"team1_id"`
+	Team2ID            string  `json:"team2_id" db:"team2_id"`
+	Venue              string  `json:"venue" db:"venue"`
+	Overs              int     `json:"overs" db:"overs"`
+	Status             string  `json:"status" db:"status"`
+	BattingTeamID      string  `json:"batting_team_id" db:"batting_team_id"`
+	BowlingTeamID      string  `json:"bowling_team_id" db:"bowling_team_id"`
+	BattingTeamName    string  `json:"batting_team_name" db:"batting_team_name"`
+	BowlingTeamName    string  `json:"bowling_team_name" db:"bowling_team_name"`
+	Team1Name          string  `json:"team_1_name" db:"team_1_name"`
+	Team2Name          string  `json:"team_2_name" db:"team_2_name"`
+	StrikerID          string  `json:"striker_id" db:"striker_id"`
+	NonStrikerID       string  `json:"non_striker_id" db:"non_striker_id"`
+	CurrentBowlerID    string  `json:"current_bowler_id" db:"current_bowler_id"`
+	StrikerName        string  `json:"striker_name" db:"striker_name"`
+	NonStrikerName     string  `json:"non_striker_name" db:"non_striker_name"`
+	CurrentBowlerName  string  `json:"current_bowler_name" db:"current_bowler_name"`
+	InningNumber       int     `json:"inning_number" db:"inning_number"`
+	TotalRuns          int     `json:"total_runs" db:"total_runs"`
+	Wickets            int     `json:"wickets" db:"wickets"`
+	CompletedOvers     int     `json:"completed_overs" db:"completed_overs"`
+	BallsInCurrentOver int     `json:"balls_in_current_over" db:"balls_in_current_over"`
+	DisplayOvers       float64 `json:"display_overs" db:"display_overs"`
+	HostUserID         string  `json:"host_user_id" db:"host_user_id"`
 }
 
 type MatchDetailsResponse struct {
-	ID           string `json:"match_id"`
-	Status       string `json:"status"`
-	Venue        string `json:"venue"`
-	Overs        int    `json:"overs"`
-	Team1ID      string `json:"team1_id"`
-	Team1Name    string `json:"team1_name"`
-	Team2ID      string `json:"team2_id"`
-	Team2Name    string `json:"team2_name"`
-	TossWinnerID string `json:"toss_winner_id"`
-	TossDecision string `json:"toss_decision"`
-	HostUserID   string `json:"host_user_id"`
+	ID           string `json:"match_id" db:"match_id"`
+	Status       string `json:"status" db:"status"`
+	Venue        string `json:"venue" db:"venue"`
+	Overs        int    `json:"overs" db:"overs"`
+	Team1ID      string `json:"team1_id" db:"team1_id"`
+	Team1Name    string `json:"team1_name" db:"team1_name"`
+	Team2ID      string `json:"team2_id" db:"team2_id"`
+	Team2Name    string `json:"team2_name" db:"team2_name"`
+	TossWinnerID string `json:"toss_winner_id" db:"toss_winner_id"`
+	TossDecision string `json:"toss_decision" db:"toss_decision"`
+	HostUserID   string `json:"host_user_id" db:"host_user_id"`
 }

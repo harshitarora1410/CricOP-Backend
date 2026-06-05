@@ -51,7 +51,7 @@ func CreateMatch(c *gin.Context) {
 }
 
 func StartMatchToss(c *gin.Context) {
-	matchID := c.Param("id")
+	matchID := c.Param("matchId")
 
 	var req models.Toss
 	err := c.ShouldBindJSON(&req)
@@ -200,4 +200,27 @@ func GetMatchByID(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, match)
+}
+
+func UpdateMatchState(c *gin.Context) {
+	matchID := c.Param("matchId")
+
+	var req struct {
+		StrikerID       *string `json:"striker_id"`
+		NonStrikerID    *string `json:"non_striker_id"`
+		CurrentBowlerID *string `json:"current_bowler_id"`
+	}
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	err := services.UpdateMatchState(matchID, req.StrikerID, req.NonStrikerID, req.CurrentBowlerID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Match state updated successfully"})
 }

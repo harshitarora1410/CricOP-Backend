@@ -1,24 +1,32 @@
 package database
 
 import (
-	"context"
 	"log"
 	"os"
+	"strings"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jmoiron/sqlx"
+	_ "github.com/lib/pq"
 )
 
-var DB *pgxpool.Pool
+var DB *sqlx.DB
 
 func ConnectDB() {
 	dbURL := os.Getenv("DATABASE_URL")
+	if dbURL != "" && !strings.Contains(dbURL, "sslmode=") {
+		if strings.Contains(dbURL, "?") {
+			dbURL += "&sslmode=disable"
+		} else {
+			dbURL += "?sslmode=disable"
+		}
+	}
 
-	pool, err := pgxpool.New(context.Background(), dbURL)
+	db, err := sqlx.Connect("postgres", dbURL)
 	if err != nil {
 		log.Fatal("Unable to connect to database:", err)
 	}
 
-	DB = pool
+	DB = db
 
 	log.Println("Database connected successfully")
 }

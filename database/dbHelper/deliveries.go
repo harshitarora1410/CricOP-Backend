@@ -2,18 +2,15 @@ package dbHelper
 
 import (
 	"backend/models"
-	"context"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
+	"github.com/jmoiron/sqlx"
 )
 
 func InsertDelivery(
-	ctx context.Context,
-	tx pgx.Tx,
+	tx *sqlx.Tx,
 	d models.DeliveryRecord,
 ) error {
-
 	query := `
 INSERT INTO deliveries (
 id,
@@ -40,11 +37,8 @@ $9, $10, $11, $12,
 $13, $14, $15, $16
 )
 `
-
 	_, err := tx.Exec(
-		ctx,
 		query,
-
 		uuid.New(),
 		d.InningID,
 		d.OverNumber,
@@ -62,12 +56,11 @@ $13, $14, $15, $16
 		d.PlayerOutID,
 		d.IsFreeHit,
 	)
-
 	return err
 }
+
 func UpdateInningStats(
-	ctx context.Context,
-	tx pgx.Tx,
+	tx *sqlx.Tx,
 	inningID string,
 	totalRuns int,
 	extras int,
@@ -99,9 +92,7 @@ func UpdateInningStats(
 	if isWicket {
 		wicketCount = 1
 	}
-
 	_, err := tx.Exec(
-		ctx,
 		query,
 		totalRuns,
 		extras,
@@ -111,11 +102,10 @@ func UpdateInningStats(
 		oversFloat,
 		inningID,
 	)
-
 	return err
 }
 
-func UpdateBattingScorecard(ctx context.Context, tx pgx.Tx, inningID string, playerID uuid.UUID, runs int, isLegalDelivery bool, isWicket bool, dismissalType *string) error {
+func UpdateBattingScorecard(tx *sqlx.Tx, inningID string, playerID uuid.UUID, runs int, isLegalDelivery bool, isWicket bool, dismissalType *string) error {
 	query := `
 		INSERT INTO batting_scorecards (id, inning_id, player_id, runs, balls_faced, fours, sixes, is_out, dismissal_type)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -139,13 +129,12 @@ func UpdateBattingScorecard(ctx context.Context, tx pgx.Tx, inningID string, pla
 		sixes = 1
 	}
 
-	_, err := tx.Exec(ctx, query, uuid.New(), inningID, playerID, runs, ballsFaced, fours, sixes, isWicket, dismissalType)
+	_, err := tx.Exec(query, uuid.New(), inningID, playerID, runs, ballsFaced, fours, sixes, isWicket, dismissalType)
 	return err
 }
 
 func UpdateBowlingScorecard(
-	ctx context.Context,
-	tx pgx.Tx,
+	tx *sqlx.Tx,
 	inningID string,
 	bowlerID uuid.UUID,
 	totalRuns int,
@@ -194,7 +183,6 @@ EXCLUDED.wickets
 	}
 
 	_, err := tx.Exec(
-		ctx,
 		query,
 		uuid.New(),
 		inningID,
@@ -208,14 +196,11 @@ EXCLUDED.wickets
 }
 
 func RotateStrike(
-	ctx context.Context,
-	tx pgx.Tx,
+	tx *sqlx.Tx,
 	inningID string,
 ) error {
 
-	// Update live_match_stats
 	_, err := tx.Exec(
-		ctx,
 		`
 UPDATE live_match_stats
 SET striker_id = non_striker_id,
@@ -228,9 +213,7 @@ WHERE innings_id = $1
 		return err
 	}
 
-	// Update matches table to keep it in sync
 	_, err = tx.Exec(
-		ctx,
 		`
 UPDATE matches
 SET striker_id = non_striker_id,
@@ -243,45 +226,53 @@ WHERE id = (SELECT match_id FROM innings WHERE id = $1)
 	return err
 }
 
-func CheckAndConcludeMatch(ctx context.Context, tx pgx.Tx, inningID string) (bool, error) {
+func CheckAndConcludeMatch(tx *sqlx.Tx, inningID string) (bool, error) {
 	query := `
 		SELECT 
-			i.match_id, i.inning_number, i.total_runs, i.wickets, i.completed_overs, i.balls_in_current_over,
-			m.overs AS match_total_overs, m.players_per_team, m.batting_team_id, m.bowling_team_id,
+			i.match_id::text AS match_id, i.inning_number, i.total_runs, i.wickets, i.completed_overs, i.balls_in_current_over,
+			m.overs AS match_total_overs, m.players_per_team, m.batting_team_id::text AS batting_team_id, m.bowling_team_id::text AS bowling_team_id,
 			COALESCE((SELECT total_runs FROM innings WHERE match_id = i.match_id AND inning_number = 1), 0) AS inning1_runs
 		FROM innings i
 		JOIN matches m ON i.match_id = m.id
 		WHERE i.id = $1
 	`
 
-	var matchID, battingTeamID, bowlingTeamID string
-	var inningNumber, totalRuns, wickets, completedOvers, ballsInCurrentOver, matchTotalOvers, playersPerTeam, inning1Runs int
+	var state struct {
+		MatchID            string `db:"match_id"`
+		InningNumber       int    `db:"inning_number"`
+		TotalRuns          int    `db:"total_runs"`
+		Wickets            int    `db:"wickets"`
+		CompletedOvers     int    `db:"completed_overs"`
+		BallsInCurrentOver int    `db:"balls_in_current_over"`
+		MatchTotalOvers    int    `db:"match_total_overs"`
+		PlayersPerTeam     int    `db:"players_per_team"`
+		BattingTeamID      string `db:"batting_team_id"`
+		BowlingTeamID      string `db:"bowling_team_id"`
+		Inning1Runs        int    `db:"inning1_runs"`
+	}
 
-	err := tx.QueryRow(ctx, query, inningID).Scan(
-		&matchID, &inningNumber, &totalRuns, &wickets, &completedOvers, &ballsInCurrentOver,
-		&matchTotalOvers, &playersPerTeam, &battingTeamID, &bowlingTeamID, &inning1Runs,
-	)
+	err := tx.Get(&state, query, inningID)
 	if err != nil {
 		return false, err
 	}
-	if inningNumber != 2 {
+	if state.InningNumber != 2 {
 		return false, nil
 	}
 
-	target := inning1Runs + 1
-	isAllOut := wickets >= (playersPerTeam - 1)
-	isOversFinished := completedOvers >= matchTotalOvers && ballsInCurrentOver == 0
+	target := state.Inning1Runs + 1
+	isAllOut := state.Wickets >= (state.PlayersPerTeam - 1)
+	isOversFinished := state.CompletedOvers >= state.MatchTotalOvers && state.BallsInCurrentOver == 0
 
 	var winnerTeamID *string
 	matchEnded := false
 
-	if totalRuns >= target {
-		winnerTeamID = &battingTeamID
+	if state.TotalRuns >= target {
+		winnerTeamID = &state.BattingTeamID
 		matchEnded = true
 	} else if isAllOut || isOversFinished {
 		matchEnded = true
-		if totalRuns < inning1Runs {
-			winnerTeamID = &bowlingTeamID
+		if state.TotalRuns < state.Inning1Runs {
+			winnerTeamID = &state.BowlingTeamID
 		} else {
 			winnerTeamID = nil
 		}
@@ -295,7 +286,7 @@ func CheckAndConcludeMatch(ctx context.Context, tx pgx.Tx, inningID string) (boo
 			    ended_at = NOW()
 			WHERE id = $2
 		`
-		_, err = tx.Exec(ctx, updateQuery, winnerTeamID, matchID)
+		_, err = tx.Exec(updateQuery, winnerTeamID, state.MatchID)
 		if err != nil {
 			return false, err
 		}
@@ -306,8 +297,7 @@ func CheckAndConcludeMatch(ctx context.Context, tx pgx.Tx, inningID string) (boo
 }
 
 func UpdateLiveMatchStats(
-	ctx context.Context,
-	tx pgx.Tx,
+	tx *sqlx.Tx,
 	inningID string,
 	runs int,
 	isWicket bool,
@@ -333,6 +323,6 @@ func UpdateLiveMatchStats(
 	WHERE innings_id = $4
 	`
 
-	_, err := tx.Exec(ctx, query, runs, wicketCount, legalBallCount, inningID)
+	_, err := tx.Exec(query, runs, wicketCount, legalBallCount, inningID)
 	return err
 }

@@ -3,7 +3,6 @@ package dbHelper
 import (
 	"backend/database"
 	"backend/models"
-	"context"
 
 	"github.com/google/uuid"
 )
@@ -20,18 +19,9 @@ func TeamExists(teamId string) (bool, error) {
 	`
 
 	var exists bool
+	err := database.DB.Get(&exists, query, teamId)
 
-	err := database.DB.QueryRow(
-		context.Background(),
-		query,
-		teamId,
-	).Scan(&exists)
-
-	if err != nil {
-		return false, err
-	}
-
-	return exists, nil
+	return exists, err
 }
 
 func PlayerExists(playerId string) (bool, error) {
@@ -43,17 +33,9 @@ func PlayerExists(playerId string) (bool, error) {
 	)`
 
 	var exists bool
+	err := database.DB.Get(&exists, query, playerId)
 
-	err := database.DB.QueryRow(
-		context.Background(),
-		query,
-		playerId,
-	).Scan(&exists)
-
-	if err != nil {
-		return false, err
-	}
-	return exists, nil
+	return exists, err
 }
 
 func AddPlayerToTeam(teamId string, playerID string) error {
@@ -62,13 +44,7 @@ INSERT INTO team_players(id, team_id, player_id)
 VALUES ($1, $2, $3)
 on conflict (team_id, player_id) do nothing`
 
-	_, err := database.DB.Exec(
-		context.Background(),
-		query,
-		uuid.New(),
-		teamId,
-		playerID,
-	)
+	_, err := database.DB.Exec(query, uuid.New(), teamId, playerID)
 
 	return err
 }
@@ -89,13 +65,7 @@ func CreateTeam(
 	)
 	`
 
-	_, err := database.DB.Exec(
-		context.Background(),
-		query,
-		uuid.New(),
-		req.Name,
-		hostUserID,
-	)
+	_, err := database.DB.Exec(query, uuid.New(), req.Name, hostUserID)
 
 	return err
 }
@@ -104,7 +74,7 @@ func GetTeamPlayers(teamID string) ([]models.UserResponse, error) {
 
 	query := `
 	SELECT 
-		u.id::text,
+		u.id,
 		u.name,
 		u.phone_no
 	FROM team_players tp
@@ -113,60 +83,21 @@ func GetTeamPlayers(teamID string) ([]models.UserResponse, error) {
 	WHERE tp.team_id = $1
 	`
 
-	rows, err := database.DB.Query(
-		context.Background(),
-		query,
-		teamID,
-	)
-
-	if err != nil {
-		return nil, err
-	}
-
-	defer rows.Close()
-
 	players := []models.UserResponse{}
+	err := database.DB.Select(&players, query, teamID)
 
-	for rows.Next() {
-
-		var player models.UserResponse
-
-		err := rows.Scan(
-			&player.ID,
-			&player.Name,
-			&player.PhoneNo,
-		)
-
-		if err != nil {
-			return nil, err
-		}
-
-		players = append(players, player)
-	}
-
-	return players, nil
+	return players, err
 }
 func GetTeam(teamID string) (*models.Team, error) {
 	var team models.Team
 
 	query := `
-		SELECT team_id::text, name, created_by::text, created_at, updated_at
+		SELECT team_id, name, created_by, created_at, updated_at
 		FROM teams
 		WHERE team_id = $1
 	`
 
-	err := database.DB.QueryRow(
-		context.Background(),
-		query,
-		teamID,
-	).Scan(
-		&team.ID,
-		&team.Name,
-		&team.CreatedBy,
-		&team.CreatedAt,
-		&team.UpdatedAt,
-	)
-
+	err := database.DB.Get(&team, query, teamID)
 	if err != nil {
 		return nil, err
 	}
@@ -178,7 +109,7 @@ func GetTeams() ([]models.Team, error) {
 
 	query := `
 	SELECT
-		team_id::text,
+		team_id,
 		name,
 		created_at
 	FROM teams
@@ -186,35 +117,8 @@ func GetTeams() ([]models.Team, error) {
 	ORDER BY created_at DESC
 	`
 
-	rows, err := database.DB.Query(
-		context.Background(),
-		query,
-	)
-
-	if err != nil {
-		return nil, err
-	}
-
-	defer rows.Close()
-
 	teams := []models.Team{}
+	err := database.DB.Select(&teams, query)
 
-	for rows.Next() {
-
-		var team models.Team
-
-		err := rows.Scan(
-			&team.ID,
-			&team.Name,
-			&team.CreatedAt,
-		)
-
-		if err != nil {
-			return nil, err
-		}
-
-		teams = append(teams, team)
-	}
-
-	return teams, nil
+	return teams, err
 }

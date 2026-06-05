@@ -18,9 +18,9 @@ func GetInningsState(
 	query := `
 SELECT
 i.status,
-i.match_id::text,
-i.batting_team_id::text,
-i.bowling_team_id::text,
+i.match_id::text AS match_id,
+i.batting_team_id::text AS batting_team_id,
+i.bowling_team_id::text AS bowling_team_id,
 i.total_wickets,
 m.allow_solo_batting
 FROM innings i
@@ -29,18 +29,7 @@ ON m.id = i.match_id
 WHERE i.id = $1
 `
 
-	err := database.DB.QueryRow(
-		c,
-		query,
-		inningsID,
-	).Scan(
-		&innings.Status,
-		&innings.MatchID,
-		&innings.BattingTeamID,
-		&innings.BowlingTeamID,
-		&innings.TotalWickets,
-		&innings.AllowSoloBatting,
-	)
+	err := database.DB.Get(&innings, query, inningsID)
 
 	if err != nil {
 		return nil, err
@@ -65,12 +54,7 @@ AND team_id = $2
 AND is_retired = FALSE
 `
 
-	err := database.DB.QueryRow( // use get select and excs
-		c,
-		query,
-		matchID,
-		teamID,
-	).Scan(&count)
+	err := database.DB.Get(&count, query, matchID, teamID)
 
 	if err != nil {
 		return 0, err
@@ -82,106 +66,71 @@ func GetBattingScorecard(
 	matchID string,
 ) ([]models.BattingScorecard, error) {
 
+	mID, err := uuid.Parse(matchID)
+	if err != nil {
+		return nil, err
+	}
+
 	query := `
 	SELECT
-		u.id::text,
-		u.name,
-		b.runs,
-		b.balls_faced,
-		b.fours,
-		b.sixes
+		u.id::text AS "PlayerID",
+		u.name AS "PlayerName",
+		b.runs AS "Runs",
+		b.balls_faced AS "BallsFaced",
+		b.fours AS "Fours",
+		b.sixes AS "Sixes",
+		b.is_out AS "IsOut"
 	FROM batting_scorecards b
 	JOIN users u
 		ON u.id = b.player_id
 	JOIN innings i
 		ON i.id = b.inning_id
 	WHERE i.match_id = $1
-	ORDER BY b.runs DESC
+	ORDER BY b.created_at ASC
 	`
 
-	rows, err := database.DB.Query(
-		context.Background(),
-		query,
-		matchID,
-	)
-
-	if err != nil {
-		return nil, err
-	}
-
-	defer rows.Close()
 	batting := []models.BattingScorecard{}
-	for rows.Next() {
-		var player models.BattingScorecard
-		err := rows.Scan(
-			&player.PlayerID,
-			&player.PlayerName,
-			&player.Runs,
-			&player.BallsFaced,
-			&player.Fours,
-			&player.Sixes,
-		)
-		if err != nil {
-			return nil, err
-		}
+	err = database.DB.Select(&batting, query, mID)
 
-		batting = append(
-			batting,
-			player,
-		)
-	}
-	return batting, nil
+	return batting, err
 }
 
 func GetBowlingScorecard(
 	matchID string,
 ) ([]models.BowlingScorecard, error) {
 
+	mID, err := uuid.Parse(matchID)
+	if err != nil {
+		return nil, err
+	}
+
 	query := `
 	SELECT
-		u.id::text,
-		u.name,
-		bs.overs,
-		bs.runs_conceded,
-		bs.wickets
+		u.id::text AS "PlayerID",
+		u.name AS "PlayerName",
+		bs.balls_bowled AS "BallsBowled",
+		bs.runs_conceded AS "RunsConceded",
+		bs.wickets AS "Wickets"
 	FROM bowling_scorecards bs
 	JOIN users u
 		ON u.id = bs.player_id
 	JOIN innings i
 		ON i.id = bs.inning_id
 	WHERE i.match_id = $1
-	ORDER BY bs.wickets DESC
+	ORDER BY bs.created_at ASC
 	`
 
-	rows, err := database.DB.Query(
-		context.Background(),
-		query,
-		matchID,
-	)
+	bowling := []models.BowlingScorecard{}
+	err = database.DB.Select(&bowling, query, mID)
 
 	if err != nil {
 		return nil, err
 	}
 
-	defer rows.Close()
-	bowling := []models.BowlingScorecard{}
-	for rows.Next() {
-		var player models.BowlingScorecard
-		err := rows.Scan(
-			&player.PlayerID,
-			&player.PlayerName,
-			&player.OversBowled,
-			&player.RunsConceded,
-			&player.Wickets,
-		)
-		if err != nil {
-			return nil, err
-		}
-		bowling = append(
-			bowling,
-			player,
-		)
+	for i := range bowling {
+		bowling[i].OversBowled = float64(bowling[i].BallsBowled/6) + float64(bowling[i].BallsBowled%6)*0.1
 	}
+
 	return bowling, nil
 }
 func GetMatchScorecard(

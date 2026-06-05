@@ -34,7 +34,6 @@ func RecordBall(c context.Context, input models.RecordDeliveryRequest) error {
 
 		if !inningsData.AllowSoloBatting {
 			return dbHelper.CompleteInnings(
-				c,
 				input.InningID,
 			)
 		}
