@@ -79,7 +79,8 @@ func StartMatchToss(
 		batting_team_id = $3,
 		bowling_team_id = $4,
 		status = 'live',
-		started_at = NOW()
+		started_at = NOW(),
+		current_inning = 1
 	WHERE id = $5
 	`
 
@@ -105,6 +106,31 @@ func StartMatchToss(
 		VALUES ($1, $2, $3, $4)
 	`
 	_, err = tx.Exec(liveStatsQuery, matchID, inningID, battingTeamID, bowlingTeamID)
+	if err != nil {
+		return err
+	}
+
+	// Automatically populate match_players from team players for basic start flow
+	populatePlayersQuery := `
+		INSERT INTO match_players (match_id, player_id, team_id)
+		SELECT $1, player_id, team_id
+		FROM team_players
+		WHERE team_id IN ($2, $3)
+		ON CONFLICT (match_id, player_id) DO NOTHING
+	`
+	_, err = tx.Exec(populatePlayersQuery, matchID, team1ID, team2ID)
+	if err != nil {
+		return err
+	}
+
+	// Also initialize player_match_stats for these players
+	_, err = tx.Exec(`
+		INSERT INTO player_match_stats (match_id, player_id)
+		SELECT $1, player_id
+		FROM team_players
+		WHERE team_id IN ($2, $3)
+		ON CONFLICT (match_id, player_id) DO NOTHING
+	`, matchID, team1ID, team2ID)
 	if err != nil {
 		return err
 	}
@@ -197,11 +223,26 @@ func StartMatch(
 		return "", err
 	}
 
-	activePlayers := []string{req.StrikerID, req.NonStrikerID, req.CurrentBowlerID}
-	for _, pID := range activePlayers {
+	activePlayers := []struct {
+		ID     string
+		TeamID string
+	}{
+		{req.StrikerID, req.BattingTeamID},
+		{req.NonStrikerID, req.BattingTeamID},
+		{req.CurrentBowlerID, req.BowlingTeamID},
+	}
+
+	for _, p := range activePlayers {
+		_, err = tx.Exec(
+			`INSERT INTO match_players (match_id, player_id, team_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+			matchID, p.ID, p.TeamID,
+		)
+		if err != nil {
+			return "", err
+		}
 		_, err = tx.Exec(
 			`INSERT INTO player_match_stats (match_id, player_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-			matchID, pID,
+			matchID, p.ID,
 		)
 		if err != nil {
 			return "", err
@@ -255,6 +296,23 @@ func SuperSetupMatch(
 	for _, playerID := range req.Team1Players {
 		_, err = tx.Exec(
 			`
+		INSERT INTO match_players (
+			match_id,
+			player_id,
+			team_id
+		)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (player_id, match_id) DO NOTHING
+		`,
+			matchID,
+			playerID,
+			req.Team1ID,
+		)
+		if err != nil {
+			return "", err
+		}
+		_, err = tx.Exec(
+			`
 		INSERT INTO player_match_stats (
 			match_id,
 			player_id
@@ -271,6 +329,23 @@ func SuperSetupMatch(
 	}
 
 	for _, playerID := range req.Team2Players {
+		_, err = tx.Exec(
+			`
+		INSERT INTO match_players (
+			match_id,
+			player_id,
+			team_id
+		)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (player_id, match_id) DO NOTHING
+		`,
+			matchID,
+			playerID,
+			req.Team2ID,
+		)
+		if err != nil {
+			return "", err
+		}
 		_, err = tx.Exec(
 			`
 		INSERT INTO player_match_stats (
@@ -348,7 +423,9 @@ func GetLiveMatchState(matchID string) (*models.LiveMatchStateResponse, error) {
 			COALESCE(i.completed_overs, 0) AS completed_overs,
 			COALESCE(i.balls_in_current_over, 0) AS balls_in_current_over,
 			COALESCE(i.overs, 0.0) AS display_overs,
-			COALESCE(m.host_user_id::text, '') AS host_user_id
+			COALESCE(m.host_user_id::text, '') AS host_user_id,
+			COALESCE(i.target, 0) AS target,
+			m.players_per_team
 		FROM matches m
 		LEFT JOIN live_match_stats ls ON m.id = ls.match_id
 		LEFT JOIN teams bt ON ls.batting_team_id = bt.team_id
@@ -486,18 +563,23 @@ func UpdateMatchState(matchID string, strikerID, nonStrikerID, bowlerID *string)
 		return err
 	}
 
-	players := []*string{strikerID, nonStrikerID, bowlerID}
-	for _, pID := range players {
-		if pID != nil && *pID != "" {
-			_, err = tx.Exec(
-				`INSERT INTO player_match_stats (match_id, player_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
-				matchID, *pID,
-			)
-			if err != nil {
-				return err
-			}
-		}
-	}
-
 	return tx.Commit()
+}
+
+func GetMatchPlayers(matchID string) ([]models.UserResponse, error) {
+	query := `
+	SELECT 
+		u.id,
+		u.name,
+		u.phone_no,
+		mp.team_id::text as team_id
+	FROM match_players mp
+	INNER JOIN users u ON mp.player_id = u.id
+	WHERE mp.match_id = $1
+	`
+
+	players := []models.UserResponse{}
+	err := database.DB.Select(&players, query, matchID)
+
+	return players, err
 }

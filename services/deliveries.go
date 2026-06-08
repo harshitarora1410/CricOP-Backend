@@ -4,6 +4,7 @@ import (
 	"backend/database"
 	"backend/database/dbHelper"
 	"backend/models"
+	"fmt"
 
 	"github.com/google/uuid"
 )
@@ -18,6 +19,35 @@ func RecordDelivery(
 		return err
 	}
 	defer tx.Rollback()
+
+	// Check if inning is already finished
+	var state struct {
+		InningNumber       int    `db:"inning_number"`
+		CompletedOvers     int    `db:"completed_overs"`
+		BallsInCurrentOver int    `db:"balls_in_current_over"`
+		Wickets            int    `db:"wickets"`
+		MatchTotalOvers    int    `db:"match_total_overs"`
+		PlayersPerTeam     int    `db:"players_per_team"`
+	}
+
+	queryState := `
+		SELECT i.inning_number, i.completed_overs, i.balls_in_current_over, i.wickets,
+		       m.overs AS match_total_overs, m.players_per_team
+		FROM innings i
+		JOIN matches m ON i.match_id = m.id
+		WHERE i.id = $1
+	`
+	err = tx.Get(&state, queryState, inningID)
+	if err != nil {
+		return err
+	}
+
+	isAllOut := state.Wickets >= (state.PlayersPerTeam - 1)
+	isOversFinished := state.CompletedOvers >= state.MatchTotalOvers && state.BallsInCurrentOver == 0
+
+	if isAllOut || isOversFinished {
+		return fmt.Errorf("inning already finished")
+	}
 
 	legalBalls, err := dbHelper.GetLegalBalls(
 		tx,

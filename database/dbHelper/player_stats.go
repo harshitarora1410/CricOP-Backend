@@ -57,7 +57,6 @@ func GetPlayerCareerStats(
 		COALESCE(SUM(wickets), 0) AS wickets,
 		COALESCE(SUM(overs_bowled), 0) AS overs_bowled,
 		COALESCE(SUM(catches), 0) AS catches
-
 	FROM player_match_stats
 	WHERE player_id = $1
 	`
@@ -65,7 +64,16 @@ func GetPlayerCareerStats(
 	var stats models.PlayerCareerStatsResponse
 	stats.PlayerID = playerID
 
-	err := database.DB.Get(&stats, query, playerID)
+	err := database.DB.QueryRow(query, playerID).Scan(
+		&stats.Matches,
+		&stats.Runs,
+		&stats.BallsFaced,
+		&stats.Fours,
+		&stats.Sixes,
+		&stats.Wickets,
+		&stats.OversBowled,
+		&stats.Catches,
+	)
 
 	if err != nil {
 		return models.PlayerCareerStatsResponse{}, err

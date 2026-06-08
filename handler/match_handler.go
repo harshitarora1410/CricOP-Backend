@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"backend/database/dbHelper"
 	"fmt"
 	"net/http"
 
@@ -223,4 +224,16 @@ func UpdateMatchState(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "Match state updated successfully"})
+}
+
+func GetMatchPlayers(c *gin.Context) {
+	matchID := c.Param("matchId")
+
+	players, err := dbHelper.GetMatchPlayers(matchID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, players)
 }

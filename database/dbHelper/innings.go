@@ -13,10 +13,10 @@ func UpdateMatchStatusLive(tx *sqlx.Tx, matchID string) error {
 	return err
 }
 
-func CreateInning(tx *sqlx.Tx, inningID string, matchID string, req models.StartInningRequest) error {
+func CreateInning(tx *sqlx.Tx, inningID string, matchID string, req models.StartInningRequest, target *int) error {
 	query := `
-		INSERT INTO innings (id, match_id, inning_number, batting_team_id, bowling_team_id)
-		VALUES ($1, $2, $3, $4, $5)
+		INSERT INTO innings (id, match_id, inning_number, batting_team_id, bowling_team_id, target)
+		VALUES ($1, $2, $3, $4, $5, $6)
 	`
 	_, err := tx.Exec(
 		query,
@@ -25,6 +25,7 @@ func CreateInning(tx *sqlx.Tx, inningID string, matchID string, req models.Start
 		req.InningNumber,
 		req.BattingTeamID,
 		req.BowlingTeamID,
+		target,
 	)
 	return err
 }
@@ -60,6 +61,7 @@ func UpdateMatchNewInning(
 	matchID string,
 	battingTeamID string,
 	bowlingTeamID string,
+	inningNumber int,
 ) error {
 	query := `
 	UPDATE matches
@@ -67,10 +69,11 @@ func UpdateMatchNewInning(
 	    bowling_team_id = $2,
 	    striker_id = NULL,
 	    non_striker_id = NULL,
-	    current_bowler_id = NULL
-	WHERE id = $3
+	    current_bowler_id = NULL,
+	    current_inning = $3
+	WHERE id = $4
 	`
-	_, err := tx.Exec(query, battingTeamID, bowlingTeamID, matchID)
+	_, err := tx.Exec(query, battingTeamID, bowlingTeamID, inningNumber, matchID)
 	return err
 }
 func GetLegalBalls(tx *sqlx.Tx, inningID string) (int, error) {

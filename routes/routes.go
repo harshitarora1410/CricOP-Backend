@@ -65,6 +65,7 @@ func SetupRoutes(r *gin.Engine) {
 		public.GET("/matches/:matchId", handler.GetMatchByID)
 		public.GET("/matches/:matchId/live", handler.GetLiveMatchState)
 		public.GET("/matches/:matchId/scorecard", handler.GetMatchScorecard)
+		public.GET("/matches/:matchId/players", handler.GetMatchPlayers)
 		//public.GET("/matches/:id", handler.GetMatchByID)
 		public.GET("/players/:playerId/stats", handler.GetPlayerCareerStats)
 		public.GET("/players/:playerId/matches/:matchId/stats", handler.GetPlayerMatchStats)

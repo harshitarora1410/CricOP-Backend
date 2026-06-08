@@ -90,6 +90,8 @@ type LiveMatchStateResponse struct {
 	BallsInCurrentOver int     `json:"balls_in_current_over" db:"balls_in_current_over"`
 	DisplayOvers       float64 `json:"display_overs" db:"display_overs"`
 	HostUserID         string  `json:"host_user_id" db:"host_user_id"`
+	Target             *int    `json:"target" db:"target"`
+	PlayersPerTeam     int     `json:"players_per_team" db:"players_per_team"`
 }
 
 type MatchDetailsResponse struct {

@@ -12,10 +12,10 @@ type SignupRequest struct {
 //}
 
 type Users struct {
-	ID       string `json:"id"`
-	Name     string `json:"name"`
-	PhoneNo  string `json:"phone_no"`
-	Password string `json:"-"`
+	ID       string `json:"id" db:"id"`
+	Name     string `json:"name" db:"name"`
+	PhoneNo  string `json:"phone_no" db:"phone_no"`
+	Password string `json:"-" db:"password"`
 }
 
 type PasswordRequest struct {
@@ -27,4 +27,5 @@ type UserResponse struct {
 	ID      string `json:"id" db:"id"`
 	Name    string `json:"name" db:"name"`
 	PhoneNo string `json:"phone_no" db:"phone_no"`
+	TeamID  string `json:"team_id,omitempty" db:"team_id"`
 }

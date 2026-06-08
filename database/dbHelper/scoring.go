@@ -73,13 +73,13 @@ func GetBattingScorecard(
 
 	query := `
 	SELECT
-		u.id::text AS "PlayerID",
-		u.name AS "PlayerName",
-		b.runs AS "Runs",
-		b.balls_faced AS "BallsFaced",
-		b.fours AS "Fours",
-		b.sixes AS "Sixes",
-		b.is_out AS "IsOut"
+		u.id::text AS player_id,
+		u.name AS player_name,
+		b.runs,
+		b.balls_faced,
+		b.fours,
+		b.sixes,
+		b.is_out
 	FROM batting_scorecards b
 	JOIN users u
 		ON u.id = b.player_id
@@ -106,11 +106,11 @@ func GetBowlingScorecard(
 
 	query := `
 	SELECT
-		u.id::text AS "PlayerID",
-		u.name AS "PlayerName",
-		bs.balls_bowled AS "BallsBowled",
-		bs.runs_conceded AS "RunsConceded",
-		bs.wickets AS "Wickets"
+		u.id::text AS player_id,
+		u.name AS player_name,
+		bs.balls_bowled,
+		bs.runs_conceded,
+		bs.wickets
 	FROM bowling_scorecards bs
 	JOIN users u
 		ON u.id = bs.player_id
