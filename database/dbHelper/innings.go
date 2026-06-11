@@ -110,9 +110,7 @@ func GetLegalBalls(tx *sqlx.Tx, inningID string) (int, error) {
 		if err != nil {
 			return 0, err
 		}
-
 		return 0, nil
 	}
-
 	return legalBalls, err
 }

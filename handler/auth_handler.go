@@ -134,11 +134,9 @@ func ResetPassword(c *gin.Context) {
 
 	err := c.ShouldBindJSON(&req)
 	if err != nil {
-
 		c.JSON(http.StatusBadRequest, gin.H{
 			"error": err.Error(),
 		})
-
 		return
 	}
 
@@ -146,16 +144,13 @@ func ResetPassword(c *gin.Context) {
 		req.PhoneNo,
 		req.Password,
 	)
-
 	if err != nil {
 
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"error": err.Error(),
 		})
-
 		return
 	}
-
 	c.JSON(http.StatusOK, gin.H{
 		"message": "password updated successfully",
 	})

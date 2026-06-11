@@ -21,14 +21,13 @@ func RecordDelivery(
 	}
 	defer tx.Rollback()
 
-	// Check if inning is already finished
 	var state struct {
-		InningNumber       int    `db:"inning_number"`
-		CompletedOvers     int    `db:"completed_overs"`
-		BallsInCurrentOver int    `db:"balls_in_current_over"`
-		Wickets            int    `db:"wickets"`
-		MatchTotalOvers    int    `db:"match_total_overs"`
-		PlayersPerTeam     int    `db:"players_per_team"`
+		InningNumber       int `db:"inning_number"`
+		CompletedOvers     int `db:"completed_overs"`
+		BallsInCurrentOver int `db:"balls_in_current_over"`
+		Wickets            int `db:"wickets"`
+		MatchTotalOvers    int `db:"match_total_overs"`
+		PlayersPerTeam     int `db:"players_per_team"`
 	}
 
 	queryState := `
@@ -319,7 +318,6 @@ func UndoLastBall(matchID string) error {
 	}
 	defer tx.Rollback()
 
-	// Get the last delivery for this match
 	var lastBall struct {
 		ID              uuid.UUID
 		InningID        uuid.UUID
@@ -343,9 +341,24 @@ func UndoLastBall(matchID string) error {
 
 	query := `
 		SELECT 
-			id, inning_id, over_number, ball_number, striker_id, non_striker_id, 
-			bowler_id, runs_bat, extras, extra_type, total_runs, wicket, 
-			wicket_type, fielder_id, player_out_id, is_free_hit, created_at, is_legal_delivery
+			id,
+			inning_id,
+			over_number,
+			ball_number,
+			striker_id,
+			non_striker_id, 
+			bowler_id,
+			runs_bat,
+			extras,
+			extra_type,
+			total_runs,
+			wicket, 
+			wicket_type,
+			fielder_id,
+			player_out_id,
+			is_free_hit,
+			created_at,
+			is_legal_delivery
 		FROM deliveries
 		WHERE inning_id IN (SELECT id FROM innings WHERE match_id = $1)
 		ORDER BY created_at DESC
@@ -353,22 +366,32 @@ func UndoLastBall(matchID string) error {
 	`
 	row := tx.QueryRow(query, matchID)
 	err = row.Scan(
-		&lastBall.ID, &lastBall.InningID, &lastBall.OverNumber, &lastBall.BallNumber,
-		&lastBall.StrikerID, &lastBall.NonStrikerID, &lastBall.BowlerID,
-		&lastBall.RunsBat, &lastBall.Extras, &lastBall.ExtraType,
-		&lastBall.TotalRuns, &lastBall.Wicket, &lastBall.WicketType,
-		&lastBall.FielderID, &lastBall.PlayerOutID, &lastBall.IsFreeHit,
-		&lastBall.CreatedAt, &lastBall.IsLegalDelivery,
+		&lastBall.ID,
+		&lastBall.InningID,
+		&lastBall.OverNumber,
+		&lastBall.BallNumber,
+		&lastBall.StrikerID,
+		&lastBall.NonStrikerID,
+		&lastBall.BowlerID,
+		&lastBall.RunsBat,
+		&lastBall.Extras,
+		&lastBall.ExtraType,
+		&lastBall.TotalRuns,
+		&lastBall.Wicket,
+		&lastBall.WicketType,
+		&lastBall.FielderID,
+		&lastBall.PlayerOutID,
+		&lastBall.IsFreeHit,
+		&lastBall.CreatedAt,
+		&lastBall.IsLegalDelivery,
 	)
 
 	if err != nil {
 		return fmt.Errorf("no deliveries found to undo: %w", err)
 	}
 
-	// 1. Revert Inning Stats
 	isLegal := lastBall.IsLegalDelivery
 
-	// Get current legal balls to recalculate overs
 	var legalBalls int
 	err = tx.Get(&legalBalls, `SELECT legal_balls FROM live_match_stats WHERE match_id = $1`, matchID)
 	if err != nil {
@@ -402,7 +425,6 @@ func UndoLastBall(matchID string) error {
 		return err
 	}
 
-	// 2. Revert Live Match Stats
 	_, err = tx.Exec(`
 		UPDATE live_match_stats
 		SET current_score = current_score - $1,
@@ -419,7 +441,6 @@ func UndoLastBall(matchID string) error {
 		return err
 	}
 
-	// 3. Revert Match State
 	_, err = tx.Exec(`
 		UPDATE matches
 		SET striker_id = $1,
@@ -432,7 +453,6 @@ func UndoLastBall(matchID string) error {
 		return err
 	}
 
-	// 4. Revert Batting Scorecard
 	ballsFaced := 0
 	if isLegal || (lastBall.ExtraType != nil && *lastBall.ExtraType == "no_ball") {
 		ballsFaced = 1
@@ -460,7 +480,6 @@ func UndoLastBall(matchID string) error {
 	}
 
 	if lastBall.Wicket && lastBall.PlayerOutID != nil && *lastBall.PlayerOutID != lastBall.StrikerID {
-		// Non-striker was out (e.g. run out)
 		_, err = tx.Exec(`
 			UPDATE batting_scorecards
 			SET is_out = FALSE,
@@ -472,7 +491,6 @@ func UndoLastBall(matchID string) error {
 		}
 	}
 
-	// 5. Revert Bowling Scorecard
 	bowlerWicket := 0
 	if lastBall.Wicket && lastBall.WicketType != nil &&
 		*lastBall.WicketType != "run_out" &&
@@ -499,10 +517,8 @@ func UndoLastBall(matchID string) error {
 		return err
 	}
 
-	// 6. Revert Player Match Stats
 	parsedMatchID, _ := uuid.Parse(matchID)
 
-	// Revert Batter Match Stats
 	_, err = tx.Exec(`
 		UPDATE player_match_stats
 		SET runs = runs - $1,
@@ -516,7 +532,6 @@ func UndoLastBall(matchID string) error {
 		return err
 	}
 
-	// Revert Bowler Match Stats
 	_, err = tx.Exec(`
 		UPDATE player_match_stats
 		SET runs_conceded = runs_conceded - $1,
@@ -530,7 +545,6 @@ func UndoLastBall(matchID string) error {
 	}
 
 	if lastBall.Wicket && lastBall.FielderID != nil && lastBall.WicketType != nil {
-		// Revert fielder stats - we don't have a subtract function but we can manually do it
 		_, err = tx.Exec(`
 			UPDATE player_match_stats
 			SET catches = catches - CASE WHEN $1 IN ('caught', 'stumped') THEN 1 ELSE 0 END,
@@ -542,7 +556,6 @@ func UndoLastBall(matchID string) error {
 		}
 	}
 
-	// 7. Delete the delivery record
 	_, err = tx.Exec(`DELETE FROM deliveries WHERE id = $1`, lastBall.ID)
 	if err != nil {
 		return err

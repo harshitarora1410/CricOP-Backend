@@ -110,7 +110,6 @@ func StartMatchToss(
 		return err
 	}
 
-	// Automatically populate match_players from team players for basic start flow
 	populatePlayersQuery := `
 		INSERT INTO match_players (match_id, player_id, team_id)
 		SELECT $1, player_id, team_id
@@ -123,7 +122,6 @@ func StartMatchToss(
 		return err
 	}
 
-	// Also initialize player_match_stats for these players
 	_, err = tx.Exec(`
 		INSERT INTO player_match_stats (match_id, player_id)
 		SELECT $1, player_id
@@ -562,7 +560,6 @@ func GetMatchByID(
 }
 
 func UpdateMatchState(matchID string, strikerID, nonStrikerID, bowlerID *string) error {
-	// Sanitize empty strings to nil for UUID columns
 	if strikerID != nil && *strikerID == "" {
 		strikerID = nil
 	}
