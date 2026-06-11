@@ -63,4 +63,5 @@ type MatchListResponse struct {
 	Wickets         int    `json:"wickets" db:"wickets"`
 	BattingTeamID   string `json:"batting_team_id" db:"batting_team_id"`
 	BattingTeamName string `json:"batting_team_name" db:"batting_team_name"`
+	WinnerTeamID    *string `json:"winner_team_id" db:"winner_team_id"`
 }

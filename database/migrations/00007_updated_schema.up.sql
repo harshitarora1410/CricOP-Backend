@@ -30,7 +30,11 @@ CREATE TYPE wicket_type AS ENUM (
     'lbw',
     'run_out',
     'stumped',
-    'retired_hurt'
+    'hit_wicket',
+    'retired_out',
+    'retired_hurt',
+    'obstructing_the_field',
+    'timed_out'
     );
 
 CREATE TABLE users (

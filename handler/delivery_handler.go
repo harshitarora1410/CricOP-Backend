@@ -34,3 +34,14 @@ func CreateDelivery(c *gin.Context) {
 
 	c.JSON(http.StatusCreated, gin.H{"message": "Delivery recorded successfully"})
 }
+
+func UndoLastBall(c *gin.Context) {
+	matchID := c.Param("matchId")
+
+	if err := services.UndoLastBall(matchID); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to undo ball: " + err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Last ball undone successfully"})
+}

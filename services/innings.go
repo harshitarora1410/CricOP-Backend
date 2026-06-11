@@ -34,7 +34,7 @@ func StartInning(matchID string, req models.StartInningRequest) (string, error) 
 		}
 
 		isOversQuotaMet := state.CompletedOvers >= state.TotalOvers
-		isAllOut := state.Wickets >= (state.PlayersPerTeam - 1)
+		isAllOut := state.Wickets >= state.PlayersPerTeam
 
 		if !isOversQuotaMet && !isAllOut {
 			return "", fmt.Errorf("cannot start second inning: first inning is still active (%d/%d overs, %d wickets down)", state.CompletedOvers, state.TotalOvers, state.Wickets)

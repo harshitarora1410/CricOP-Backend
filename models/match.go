@@ -104,6 +104,7 @@ type MatchDetailsResponse struct {
 	Team2ID      string `json:"team2_id" db:"team2_id"`
 	Team2Name    string `json:"team2_name" db:"team2_name"`
 	TossWinnerID string `json:"toss_winner_id" db:"toss_winner_id"`
-	TossDecision string `json:"toss_decision" db:"toss_decision"`
-	HostUserID   string `json:"host_user_id" db:"host_user_id"`
+	TossDecision string  `json:"toss_decision" db:"toss_decision"`
+	WinnerTeamID *string `json:"winner_team_id" db:"winner_team_id"`
+	HostUserID   string  `json:"host_user_id" db:"host_user_id"`
 }

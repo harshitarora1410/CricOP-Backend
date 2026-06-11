@@ -177,6 +177,15 @@ func StartMatch(
 	}
 	defer tx.Rollback()
 
+	var strikerID, nonStrikerID, currentBowlerID interface{}
+	strikerID = req.StrikerID
+	if req.NonStrikerID != "" {
+		nonStrikerID = req.NonStrikerID
+	} else {
+		nonStrikerID = nil
+	}
+	currentBowlerID = req.CurrentBowlerID
+
 	_, err = tx.Exec(
 		query,
 		matchID,
@@ -189,9 +198,9 @@ func StartMatch(
 		req.TossDecision,
 		req.BattingTeamID,
 		req.BowlingTeamID,
-		req.StrikerID,
-		req.NonStrikerID,
-		req.CurrentBowlerID,
+		strikerID,
+		nonStrikerID,
+		currentBowlerID,
 	)
 
 	if err != nil {
@@ -217,7 +226,7 @@ func StartMatch(
 	`
 	_, err = tx.Exec(liveStatsQuery,
 		matchID, inningID, req.BattingTeamID, req.BowlingTeamID,
-		req.StrikerID, req.NonStrikerID, req.CurrentBowlerID,
+		strikerID, nonStrikerID, currentBowlerID,
 	)
 	if err != nil {
 		return "", err
@@ -233,6 +242,9 @@ func StartMatch(
 	}
 
 	for _, p := range activePlayers {
+		if p.ID == "" {
+			continue
+		}
 		_, err = tx.Exec(
 			`INSERT INTO match_players (match_id, player_id, team_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
 			matchID, p.ID, p.TeamID,
@@ -269,6 +281,15 @@ func SuperSetupMatch(
 
 	matchID := uuid.New()
 
+	var strikerID, nonStrikerID, currentBowlerID interface{}
+	strikerID = req.StrikerID
+	if req.NonStrikerID != "" {
+		nonStrikerID = req.NonStrikerID
+	} else {
+		nonStrikerID = nil
+	}
+	currentBowlerID = req.CurrentBowlerID
+
 	matchQuery := `
 	INSERT INTO matches (
 		id, host_user_id, team1_id, team2_id, venue, overs,
@@ -287,13 +308,16 @@ func SuperSetupMatch(
 		matchID, hostUserID, req.Team1ID, req.Team2ID, req.Venue, req.Overs,
 		req.TossWinnerID, req.TossDecision,
 		req.BattingTeamID, req.BowlingTeamID,
-		req.StrikerID, req.NonStrikerID, req.CurrentBowlerID,
+		strikerID, nonStrikerID, currentBowlerID,
 	)
 	if err != nil {
 		return "", err
 	}
 
 	for _, playerID := range req.Team1Players {
+		if playerID == "" {
+			continue
+		}
 		_, err = tx.Exec(
 			`
 		INSERT INTO match_players (
@@ -329,6 +353,9 @@ func SuperSetupMatch(
 	}
 
 	for _, playerID := range req.Team2Players {
+		if playerID == "" {
+			continue
+		}
 		_, err = tx.Exec(
 			`
 		INSERT INTO match_players (
@@ -382,7 +409,7 @@ func SuperSetupMatch(
 	`
 	_, err = tx.Exec(liveStatsQuery,
 		matchID, inningID, req.BattingTeamID, req.BowlingTeamID,
-		req.StrikerID, req.NonStrikerID, req.CurrentBowlerID,
+		strikerID, nonStrikerID, currentBowlerID,
 	)
 	if err != nil {
 		return "", err
@@ -472,7 +499,8 @@ func GetMatches() ([]models.MatchListResponse, error) {
 		COALESCE(i.total_runs, 0) AS total_runs,
 		COALESCE(i.wickets, 0) AS wickets,
 		COALESCE(i.batting_team_id::text, '') AS batting_team_id,
-		COALESCE(bt.name, '') AS batting_team_name
+		COALESCE(bt.name, '') AS batting_team_name,
+		m.winner_team_id::text
 	FROM matches m
 	JOIN teams t1
 		ON m.team1_id = t1.team_id
@@ -510,6 +538,7 @@ func GetMatchByID(
 
 		COALESCE(m.toss_winner_id::text, '') AS toss_winner_id,
 		COALESCE(m.toss_decision::text, '') AS toss_decision,
+		m.winner_team_id::text AS winner_team_id,
 		COALESCE(m.host_user_id::text, '') AS host_user_id
 
 	FROM matches m
@@ -533,6 +562,17 @@ func GetMatchByID(
 }
 
 func UpdateMatchState(matchID string, strikerID, nonStrikerID, bowlerID *string) error {
+	// Sanitize empty strings to nil for UUID columns
+	if strikerID != nil && *strikerID == "" {
+		strikerID = nil
+	}
+	if nonStrikerID != nil && *nonStrikerID == "" {
+		nonStrikerID = nil
+	}
+	if bowlerID != nil && *bowlerID == "" {
+		bowlerID = nil
+	}
+
 	tx, err := database.DB.Beginx()
 	if err != nil {
 		return err

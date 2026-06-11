@@ -28,13 +28,14 @@ wicket,
 wicket_type,
 fielder_id,
 player_out_id,
-is_free_hit
+is_free_hit,
+is_legal_delivery
 )
 VALUES (
 $1, $2, $3, $4,
 $5, $6, $7, $8,
 $9, $10, $11, $12,
-$13, $14, $15, $16
+$13, $14, $15, $16, $17
 )
 `
 	_, err := tx.Exec(
@@ -55,6 +56,7 @@ $13, $14, $15, $16
 		d.FielderID,
 		d.PlayerOutID,
 		d.IsFreeHit,
+		d.IsLegalDelivery,
 	)
 	return err
 }
@@ -205,7 +207,7 @@ func RotateStrike(
 UPDATE live_match_stats
 SET striker_id = non_striker_id,
 non_striker_id = striker_id
-WHERE innings_id = $1
+WHERE innings_id = $1 AND striker_id IS NOT NULL AND non_striker_id IS NOT NULL
 `,
 		inningID,
 	)
@@ -219,6 +221,7 @@ UPDATE matches
 SET striker_id = non_striker_id,
     non_striker_id = striker_id
 WHERE id = (SELECT match_id FROM innings WHERE id = $1)
+AND striker_id IS NOT NULL AND non_striker_id IS NOT NULL
 `,
 		inningID,
 	)
@@ -260,7 +263,7 @@ func CheckAndConcludeMatch(tx *sqlx.Tx, inningID string) (bool, error) {
 	}
 
 	target := state.Inning1Runs + 1
-	isAllOut := state.Wickets >= (state.PlayersPerTeam - 1)
+	isAllOut := state.Wickets >= state.PlayersPerTeam
 	isOversFinished := state.CompletedOvers >= state.MatchTotalOvers && state.BallsInCurrentOver == 0
 
 	var winnerTeamID *string

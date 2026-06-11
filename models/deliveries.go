@@ -1,6 +1,8 @@
 package models
 
-import "github.com/google/uuid"
+import (
+	"github.com/google/uuid"
+)
 
 type RecordDeliveryRequest struct {
 	InningID     uuid.UUID  `json:"inning_id,omitempty"`
@@ -18,20 +20,21 @@ type RecordDeliveryRequest struct {
 }
 
 type DeliveryRecord struct {
-	InningID        uuid.UUID
-	OverNumber      int
-	BallNumber      int
-	StrikerID       uuid.UUID
-	NonStrikerID    *uuid.UUID
-	BowlerID        uuid.UUID
-	RunsBat         int
-	Extras          int
-	ExtraType       *string
-	TotalRuns       int
-	Wicket          bool
-	WicketType      *string
-	FielderID       *uuid.UUID
-	PlayerOutID     *uuid.UUID
-	IsFreeHit       bool
-	IsLegalDelivery bool
+	ID              uuid.UUID  `db:"id"`
+	InningID        uuid.UUID  `db:"inning_id"`
+	OverNumber      int        `db:"over_number"`
+	BallNumber      int        `db:"ball_number"`
+	StrikerID       uuid.UUID  `db:"striker_id"`
+	NonStrikerID    *uuid.UUID `db:"non_striker_id"`
+	BowlerID        uuid.UUID  `db:"bowler_id"`
+	RunsBat         int        `db:"runs_bat"`
+	Extras          int        `db:"extras"`
+	ExtraType       *string    `db:"extra_type"`
+	TotalRuns       int        `db:"total_runs"`
+	Wicket          bool       `db:"wicket"`
+	WicketType      *string    `db:"wicket_type"`
+	FielderID       *uuid.UUID `db:"fielder_id"`
+	PlayerOutID     *uuid.UUID `db:"player_out_id"`
+	IsFreeHit       bool       `db:"is_free_hit"`
+	IsLegalDelivery bool       `db:"is_legal_delivery"`
 }

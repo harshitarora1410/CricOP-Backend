@@ -79,6 +79,9 @@ func SetupRoutes(r *gin.Engine) {
 	{
 		protected.GET("/me", handler.GetProfile)
 
+		// players routes
+		protected.POST("/players", handler.CreatePlayer)
+
 		// matches routes
 		protected.POST("/matches", handler.CreateMatch)
 		protected.POST("/matches/:matchId/toss", handler.StartMatchToss)
@@ -101,6 +104,6 @@ func SetupRoutes(r *gin.Engine) {
 		// deliveries
 		//protected.POST("/deliveries", handler.CreateDelivery)
 		protected.POST("/innings/:inning_id/deliveries", handler.CreateDelivery)
-
+		protected.POST("/matches/:matchId/undo", handler.UndoLastBall)
 	}
 }

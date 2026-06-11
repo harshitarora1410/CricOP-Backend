@@ -57,3 +57,22 @@ func GetUsers(c *gin.Context) {
 		"data": users,
 	})
 }
+
+func CreatePlayer(c *gin.Context) {
+	var req models.CreatePlayerRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
+		return
+	}
+
+	playerID, err := services.CreatePlayer(req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusCreated, gin.H{
+		"message": "Player created successfully",
+		"id":      playerID,
+	})
+}
