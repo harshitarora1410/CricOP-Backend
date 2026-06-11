@@ -15,6 +15,10 @@ func CreateMatch(req models.CreateMatchRequest, hostuserId string) (string, erro
 		return "", errors.New("Players per team must be positive")
 	}
 
+	if req.Overs < 1 || req.Overs > 50 {
+		return "", errors.New("Overs must be between 1 and 50")
+	}
+
 	matchID, err := dbHelper.CreateMatch(req, hostuserId)
 	if err != nil {
 		return "", err
@@ -41,6 +45,9 @@ func StartMatch(
 	req models.StartMatchRequest,
 	hostUserID string,
 ) (string, error) {
+	if req.Overs < 1 || req.Overs > 50 {
+		return "", errors.New("Overs must be between 1 and 50")
+	}
 
 	return dbHelper.StartMatch(req, hostUserID)
 }
@@ -49,6 +56,9 @@ func SuperSetupMatch(
 	req models.SuperStartMatchRequest,
 	hostUserID string,
 ) (string, error) {
+	if req.Overs < 1 || req.Overs > 50 {
+		return "", errors.New("Overs must be between 1 and 50")
+	}
 
 	return dbHelper.SuperSetupMatch(
 		req,

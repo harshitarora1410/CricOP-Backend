@@ -14,7 +14,7 @@ func SetupRoutes(r *gin.Engine) {
 	r.Use(cors.New(cors.Config{
 		AllowOrigins: []string{
 			"http://192.168.0.176:5173",
-			"http://192.168.1.8:5173",
+			//"http://192.168.1.8:5173",
 			"http://localhost:5173",
 		},
 		AllowMethods: []string{

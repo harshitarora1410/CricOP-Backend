@@ -175,7 +175,10 @@ EXCLUDED.wickets
 	if isWicket &&
 		wicketType != nil &&
 		*wicketType != "run_out" &&
-		*wicketType != "retired_hurt" {
+		*wicketType != "retired_hurt" &&
+		*wicketType != "retired_out" &&
+		*wicketType != "obstructing_the_field" &&
+		*wicketType != "timed_out" {
 		wicketCount = 1
 	}
 

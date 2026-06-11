@@ -79,7 +79,8 @@ func GetBattingScorecard(
 		b.balls_faced,
 		b.fours,
 		b.sixes,
-		b.is_out
+		b.is_out,
+		b.dismissal_type
 	FROM batting_scorecards b
 	JOIN users u
 		ON u.id = b.player_id

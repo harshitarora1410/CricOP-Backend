@@ -10,6 +10,7 @@ type BattingScorecard struct {
 	Fours int  `json:"fours" db:"fours"`
 	Sixes int  `json:"sixes" db:"sixes"`
 	IsOut bool `json:"is_out" db:"is_out"`
+	DismissalType *string `json:"dismissal_type" db:"dismissal_type"`
 }
 
 type BowlingScorecard struct {
