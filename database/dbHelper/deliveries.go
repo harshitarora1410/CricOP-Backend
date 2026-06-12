@@ -235,8 +235,8 @@ AND striker_id IS NOT NULL AND non_striker_id IS NOT NULL
 func CheckAndConcludeMatch(tx *sqlx.Tx, inningID string) (bool, error) {
 	query := `
 		SELECT 
-			i.match_id::text AS match_id, i.inning_number, i.total_runs, i.wickets, i.completed_overs, i.balls_in_current_over,
-			m.overs AS match_total_overs, m.players_per_team, m.batting_team_id::text AS batting_team_id, m.bowling_team_id::text AS bowling_team_id,
+			i.match_id AS match_id, i.inning_number, i.total_runs, i.wickets, i.completed_overs, i.balls_in_current_over,
+			m.overs AS match_total_overs, m.players_per_team, m.batting_team_id AS batting_team_id, m.bowling_team_id AS bowling_team_id,
 			COALESCE((SELECT total_runs FROM innings WHERE match_id = i.match_id AND inning_number = 1), 0) AS inning1_runs
 		FROM innings i
 		JOIN matches m ON i.match_id = m.id

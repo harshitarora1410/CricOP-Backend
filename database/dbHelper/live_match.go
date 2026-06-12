@@ -23,9 +23,9 @@ i.total_runs AS total_runs,
 i.wickets AS wickets,
 i.completed_overs AS completed_overs,
 i.balls_in_current_over AS balls_in_current_over,
-COALESCE(lms.striker_id::text, '') AS striker_id,
-COALESCE(lms.non_striker_id::text, '') AS non_striker_id,
-COALESCE(lms.bowler_id::text, '') AS current_bowler_id
+COALESCE(lms.striker_id, '') AS striker_id,
+COALESCE(lms.non_striker_id, '') AS non_striker_id,
+COALESCE(lms.bowler_id, '') AS current_bowler_id
 FROM matches m
 
 JOIN innings i
