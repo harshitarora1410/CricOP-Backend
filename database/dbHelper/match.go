@@ -151,6 +151,7 @@ func StartMatch(
 		team2_id,
 		venue,
 		overs,
+		players_per_team,
 		toss_winner_id,
 		toss_decision,
 		batting_team_id,
@@ -162,8 +163,7 @@ func StartMatch(
 		started_at
 	)
 	VALUES (
-		$1,$2,$3,$4,$5,$6,
-		$7,$8,$9,$10,$11,$12,$13,
+		$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,
 		'live',
 		NOW()
 	)
@@ -192,6 +192,7 @@ func StartMatch(
 		req.Team2ID,
 		req.Venue,
 		req.Overs,
+		req.Players_per_team,
 		req.TossWinnerID,
 		req.TossDecision,
 		req.BattingTeamID,
@@ -294,12 +295,12 @@ func SuperSetupMatch(
 		toss_winner_id, toss_decision, 
 		batting_team_id, bowling_team_id,
 		striker_id, non_striker_id, current_bowler_id,
-		status, started_at
+		status, started_at, players_per_team
 	)
 	VALUES (
 		$1,$2,$3,$4,$5,$6,
 		$7,$8,$9,$10,$11,$12,$13,
-		'live', NOW()
+		'live', NOW(), $14
 	)
 	`
 	_, err = tx.Exec(matchQuery,
@@ -307,6 +308,7 @@ func SuperSetupMatch(
 		req.TossWinnerID, req.TossDecision,
 		req.BattingTeamID, req.BowlingTeamID,
 		strikerID, nonStrikerID, currentBowlerID,
+		req.Players_per_team,
 	)
 	if err != nil {
 		return "", err

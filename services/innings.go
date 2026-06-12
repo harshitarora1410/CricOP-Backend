@@ -15,15 +15,16 @@ func StartInning(matchID string, req models.StartInningRequest) (string, error) 
 	var target *int
 	if req.InningNumber == 2 {
 		var state struct {
-			CompletedOvers int `db:"completed_overs"`
-			Wickets        int `db:"wickets"`
-			TotalOvers     int `db:"overs"`
-			PlayersPerTeam int `db:"players_per_team"`
-			Inning1Runs    int `db:"total_runs"`
+			CompletedOvers int    `db:"completed_overs"`
+			Wickets        int    `db:"wickets"`
+			TotalOvers     int    `db:"overs"`
+			PlayersPerTeam int    `db:"players_per_team"`
+			Inning1Runs    int    `db:"total_runs"`
+			BattingTeamID  string `db:"batting_team_id"`
 		}
 
 		validationQuery := `
-			SELECT i.completed_overs, i.wickets, m.overs, m.players_per_team, i.total_runs
+			SELECT i.completed_overs, i.wickets, m.overs, m.players_per_team, i.total_runs, i.batting_team_id
 			FROM innings i
 			JOIN matches m ON i.match_id = m.id
 			WHERE i.match_id = $1 AND i.inning_number = 1
@@ -33,8 +34,18 @@ func StartInning(matchID string, req models.StartInningRequest) (string, error) 
 			return "", errors.New("cannot start second inning: first inning records not found")
 		}
 
+		var squadSize int
+		err = database.DB.Get(&squadSize, `SELECT COUNT(*) FROM match_players WHERE match_id = $1 AND team_id = $2`, matchID, state.BattingTeamID)
+		if err != nil {
+			squadSize = state.PlayersPerTeam
+		}
+		maxWickets := state.PlayersPerTeam - 1
+		if squadSize > 0 && squadSize-1 < maxWickets {
+			maxWickets = squadSize - 1
+		}
+
 		isOversQuotaMet := state.CompletedOvers >= state.TotalOvers
-		isAllOut := state.Wickets >= state.PlayersPerTeam
+		isAllOut := state.Wickets >= maxWickets
 
 		if !isOversQuotaMet && !isAllOut {
 			return "", fmt.Errorf("cannot start second inning: first inning is still active (%d/%d overs, %d wickets down)", state.CompletedOvers, state.TotalOvers, state.Wickets)

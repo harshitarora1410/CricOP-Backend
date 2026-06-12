@@ -266,7 +266,17 @@ func CheckAndConcludeMatch(tx *sqlx.Tx, inningID string) (bool, error) {
 	}
 
 	target := state.Inning1Runs + 1
-	isAllOut := state.Wickets >= state.PlayersPerTeam
+
+	var squadSize int
+	err = tx.Get(&squadSize, `SELECT COUNT(*) FROM match_players WHERE match_id = $1 AND team_id = $2`, state.MatchID, state.BattingTeamID)
+	if err != nil {
+		squadSize = state.PlayersPerTeam
+	}
+	maxWickets := state.PlayersPerTeam - 1
+	if squadSize > 0 && squadSize-1 < maxWickets {
+		maxWickets = squadSize - 1
+	}
+	isAllOut := state.Wickets >= maxWickets
 	isOversFinished := state.CompletedOvers >= state.MatchTotalOvers && state.BallsInCurrentOver == 0
 
 	var winnerTeamID *string

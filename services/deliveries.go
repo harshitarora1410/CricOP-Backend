@@ -22,17 +22,19 @@ func RecordDelivery(
 	defer tx.Rollback()
 
 	var state struct {
-		InningNumber       int `db:"inning_number"`
-		CompletedOvers     int `db:"completed_overs"`
-		BallsInCurrentOver int `db:"balls_in_current_over"`
-		Wickets            int `db:"wickets"`
-		MatchTotalOvers    int `db:"match_total_overs"`
-		PlayersPerTeam     int `db:"players_per_team"`
+		InningNumber       int    `db:"inning_number"`
+		CompletedOvers     int    `db:"completed_overs"`
+		BallsInCurrentOver int    `db:"balls_in_current_over"`
+		Wickets            int    `db:"wickets"`
+		MatchTotalOvers    int    `db:"match_total_overs"`
+		PlayersPerTeam     int    `db:"players_per_team"`
+		BattingTeamID      string `db:"batting_team_id"`
+		MatchID            string `db:"match_id"`
 	}
 
 	queryState := `
 		SELECT i.inning_number, i.completed_overs, i.balls_in_current_over, i.wickets,
-		       m.overs AS match_total_overs, m.players_per_team
+		       i.batting_team_id::text, m.overs AS match_total_overs, m.players_per_team, m.id::text AS match_id
 		FROM innings i
 		JOIN matches m ON i.match_id = m.id
 		WHERE i.id = $1
@@ -42,7 +44,16 @@ func RecordDelivery(
 		return err
 	}
 
-	isAllOut := state.Wickets >= state.PlayersPerTeam
+	var squadSize int
+	err = tx.Get(&squadSize, `SELECT COUNT(*) FROM match_players WHERE match_id = $1 AND team_id = $2`, state.MatchID, state.BattingTeamID)
+	if err != nil {
+		squadSize = state.PlayersPerTeam
+	}
+	maxWickets := state.PlayersPerTeam - 1
+	if squadSize > 0 && squadSize-1 < maxWickets {
+		maxWickets = squadSize - 1
+	}
+	isAllOut := state.Wickets >= maxWickets
 	isOversFinished := state.CompletedOvers >= state.MatchTotalOvers && state.BallsInCurrentOver == 0
 
 	if isAllOut || isOversFinished {

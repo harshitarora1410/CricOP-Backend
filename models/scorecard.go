@@ -40,8 +40,6 @@ type TeamScorecard struct {
 }
 
 type MatchScorecardResponse struct {
-	MatchID string `json:"match_id"`
-
-	Batting []BattingScorecard `json:"batting"`
-	Bowling []BowlingScorecard `json:"bowling"`
+	MatchID string          `json:"match_id"`
+	Innings []TeamScorecard `json:"innings"`
 }
