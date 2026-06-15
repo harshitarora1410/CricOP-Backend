@@ -17,18 +17,13 @@ func GetPlayerMatchStats(
 
 		COALESCE(runs, 0) AS runs,
 		COALESCE(balls_faced, 0) AS balls_faced,
-
 		COALESCE(fours, 0) AS fours,
 		COALESCE(sixes, 0) AS sixes,
-
 		COALESCE(wickets, 0) AS wickets,
-
 		COALESCE(overs_bowled, 0) AS overs_bowled,
 		COALESCE(runs_conceded, 0) AS runs_conceded,
-
 		COALESCE(catches, 0) AS catches,
 		COALESCE(run_outs, 0) AS run_outs
-
 	FROM player_match_stats
 	WHERE player_id = $1
 	AND match_id = $2

@@ -17,11 +17,11 @@ func GetInningsState(
 
 	query := `
 SELECT
-i.status,
+m.status,
 i.match_id::text AS match_id,
 i.batting_team_id::text AS batting_team_id,
 i.bowling_team_id::text AS bowling_team_id,
-i.total_wickets,
+m.total_wickets,
 m.allow_solo_batting
 FROM innings i
 JOIN matches m
@@ -146,7 +146,6 @@ func GetBattingScorecard(
 	JOIN innings i
 		ON i.id = b.inning_id
 	WHERE i.match_id = $1
-	ORDER BY b.created_at ASC
 	`
 
 	batting := []models.BattingScorecard{}
@@ -177,7 +176,6 @@ func GetBowlingScorecard(
 	JOIN innings i
 		ON i.id = bs.inning_id
 	WHERE i.match_id = $1
-	ORDER BY bs.created_at ASC
 	`
 
 	bowling := []models.BowlingScorecard{}
@@ -215,7 +213,6 @@ func GetMatchScorecard(
 		FROM innings i
 		JOIN teams t ON t.team_id = i.batting_team_id
 		WHERE i.match_id = $1
-		ORDER BY i.inning_number ASC
 	`
 	err = database.DB.Select(&innings, query, mID)
 	if err != nil {

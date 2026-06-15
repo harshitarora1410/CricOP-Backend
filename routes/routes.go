@@ -35,7 +35,7 @@ func SetupRoutes(r *gin.Engine) {
 			"Content-Length",
 		},
 		AllowCredentials: true,
-		MaxAge:           7 * 24 * time.Hour,
+		MaxAge:           5 * time.Minute,
 	}))
 	auth := r.Group("/auth")
 	{

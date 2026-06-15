@@ -83,7 +83,7 @@ func GetUsers() ([]models.UserResponse, error) {
 	SELECT u.id,
 	       u.name,
 	       u.phone_no,
-	       COALESCE(ps.batting_style::text, 'right_hand_bat') AS batting_style
+	       COALESCE(ps.batting_style, 'right_hand_bat') AS batting_style
 	FROM users u
 	LEFT JOIN player_stats ps ON u.id = ps.user_id
 	`

@@ -93,7 +93,7 @@ func GetLegalBalls(tx *sqlx.Tx, inningID string) (int, error) {
 		}
 
 		err = tx.Get(&state, `
-			SELECT match_id::text, batting_team_id::text, bowling_team_id::text 
+			SELECT match_id, batting_team_id, bowling_team_id 
 			FROM innings WHERE id = $1
 		`, inningID)
 

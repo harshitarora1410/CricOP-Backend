@@ -13,9 +13,9 @@ func GetLiveMatch(
 
 	query := `
 SELECT
-m.id::text AS id,
-m.team1_id::text AS team1_id,
-m.team2_id::text AS team2_id,
+m.id AS id,
+m.team1_id AS team1_id,
+m.team2_id AS team2_id,
 t1.name AS team_1_name,
 t2.name AS team_2_name,
 i.inning_number AS currentInnings,
