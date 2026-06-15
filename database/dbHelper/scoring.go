@@ -202,8 +202,6 @@ func GetMatchScorecard(
 	if err != nil {
 		return nil, err
 	}
-
-	// 1. Get all innings for the match
 	type InningInfo struct {
 		ID            uuid.UUID `db:"id"`
 		InningNumber  int       `db:"inning_number"`
