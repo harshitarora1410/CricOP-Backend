@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+/server
+/server_test
+/bin/
+*.log
+/log.txt
+*.test
+coverage.out
+*.pem
+*.key
